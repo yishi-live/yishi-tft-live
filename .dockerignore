@@ -1,0 +1,17 @@
+node_modules
+.cache
+.tools
+.tmp
+.logs
+research
+tests
+docs
+android
+android-sdk
+android-sdk-download
+dist
+data/source
+data/history
+data/share-url.json
+data/tunnel.log
+*.log

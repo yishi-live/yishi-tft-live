@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b12">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="弈势：为手机而作的云顶之弈实时数据 App。实时英雄胜率、上分阵容、装备与羁绊强度，一屏掌握版本答案。">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="弈势">
+  <meta name="application-name" content="弈势">
+  <meta name="format-detection" content="telephone=no">
+  <title>弈势 · 云顶之弈实时数据</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <link rel="preload" href="/assets/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <button type="button" class="skip-link" data-action="skip-main">跳到主要内容</button>
+  <div id="app" class="app-shell">
+    <main id="view" class="app-view" tabindex="-1">
+      <div class="boot-screen">
+        <div class="boot-brand"><span class="boot-mark" aria-hidden="true"></span><div><b>弈势</b><small>TFT LIVE</small></div></div>
+        <div class="boot-loader"><span class="spinner"></span><span>正在连接实时数据…</span></div>
+      </div>
+    </main>
+    <nav id="tabbar" class="tabbar" aria-label="主要导航" hidden></nav>
+  </div>
+  <div id="sheet-root"></div>
+  <div id="toast-root" class="toast-root" role="status" aria-live="polite" aria-atomic="true"></div>
+  <noscript>
+    <div class="noscript-card"><h1>需要启用 JavaScript</h1><p>弈势的实时筛选、英雄榜单与离线缓存依赖 JavaScript，请在浏览器设置中启用后重新打开本页。</p></div>
+  </noscript>
+  <script defer src="/app.js"></script>
+</body>
+</html>

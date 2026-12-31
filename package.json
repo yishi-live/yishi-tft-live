@@ -1,0 +1,38 @@
+{
+  "name": "yishi-tft-live",
+  "version": "1.0.1",
+  "private": true,
+  "description": "弈势：为手机而作的云顶之弈实时数据 PWA（红米 K40 优先适配）",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "node server/index.mjs",
+    "share": "node scripts/share-tunnel.mjs",
+    "refresh": "node server/refresh.mjs",
+    "refresh:all": "node server/refresh.mjs --all",
+    "build:catalog": "node scripts/build-catalog.mjs --fetch",
+    "build:client": "node scripts/build-client.mjs",
+    "build:apk:web": "node scripts/build-apk-web.mjs",
+    "build:apk": "node scripts/build-apk.mjs",
+    "build": "node scripts/build-client.mjs",
+    "build:icons": "node scripts/make_icons.mjs",
+    "build:assets": "node scripts/fetch-assets.mjs && python scripts/optimize_assets.py",
+    "test": "node --test tests/unit.test.mjs",
+    "test:e2e": "node tests/e2e.mjs",
+    "test:apk-web": "node tests/apk-web.e2e.mjs",
+    "test:audit": "node tests/audit.mjs",
+    "screenshots": "node tests/screenshots.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

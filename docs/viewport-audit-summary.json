@@ -1,0 +1,513 @@
+[
+  {
+    "viewport": {
+      "name": "k40",
+      "width": 393,
+      "height": 873,
+      "dpr": 2.75,
+      "mobile": true
+    },
+    "routes": [
+      {
+        "name": "home",
+        "sw": 393,
+        "iw": 393,
+        "sh": 2186,
+        "hash": "#/home",
+        "h1": "把版本，\n握在手里。",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "heroes",
+        "sw": 393,
+        "iw": 393,
+        "sh": 2266,
+        "hash": "#/heroes",
+        "h1": "英雄强度榜",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "hero-detail",
+        "sw": 393,
+        "iw": 393,
+        "sh": 1862,
+        "hash": "#/hero/DA_Rakan19",
+        "h1": "洛",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comps",
+        "sw": 393,
+        "iw": 393,
+        "sh": 2973,
+        "hash": "#/comps",
+        "h1": "阵容雷达",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comp-detail",
+        "sw": 393,
+        "iw": 393,
+        "sh": 2511,
+        "hash": "#/comp/432009",
+        "h1": "护卫 · 贾克斯",
+        "overflowing": [
+          "comp-hero-art"
+        ],
+        "errors": 0
+      },
+      {
+        "name": "items",
+        "sw": 393,
+        "iw": 393,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "traits",
+        "sw": 393,
+        "iw": 393,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "me",
+        "sw": 393,
+        "iw": 393,
+        "sh": 1662,
+        "hash": "#/me",
+        "h1": "我的",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "compare",
+        "sw": 393,
+        "iw": 393,
+        "sh": 873,
+        "hash": "#/compare",
+        "h1": "数据摆在一起，\n强弱一眼看清。",
+        "overflowing": [],
+        "errors": 0
+      }
+    ]
+  },
+  {
+    "viewport": {
+      "name": "compact",
+      "width": 360,
+      "height": 740,
+      "dpr": 3,
+      "mobile": true
+    },
+    "routes": [
+      {
+        "name": "home",
+        "sw": 360,
+        "iw": 360,
+        "sh": 2183,
+        "hash": "#/home",
+        "h1": "把版本，\n握在手里。",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "heroes",
+        "sw": 360,
+        "iw": 360,
+        "sh": 2264,
+        "hash": "#/heroes",
+        "h1": "英雄强度榜",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "hero-detail",
+        "sw": 360,
+        "iw": 360,
+        "sh": 2278,
+        "hash": "#/hero/DA_Rakan19",
+        "h1": "洛",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comps",
+        "sw": 360,
+        "iw": 360,
+        "sh": 2987,
+        "hash": "#/comps",
+        "h1": "阵容雷达",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comp-detail",
+        "sw": 360,
+        "iw": 360,
+        "sh": 2554,
+        "hash": "#/comp/432009",
+        "h1": "护卫 · 贾克斯",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "items",
+        "sw": 360,
+        "iw": 360,
+        "sh": 1750,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "traits",
+        "sw": 360,
+        "iw": 360,
+        "sh": 1750,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "me",
+        "sw": 360,
+        "iw": 360,
+        "sh": 1658,
+        "hash": "#/me",
+        "h1": "我的",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "compare",
+        "sw": 360,
+        "iw": 360,
+        "sh": 740,
+        "hash": "#/compare",
+        "h1": "数据摆在一起，\n强弱一眼看清。",
+        "overflowing": [],
+        "errors": 0
+      }
+    ]
+  },
+  {
+    "viewport": {
+      "name": "iphone-se",
+      "width": 375,
+      "height": 667,
+      "dpr": 2,
+      "mobile": true
+    },
+    "routes": [
+      {
+        "name": "home",
+        "sw": 375,
+        "iw": 375,
+        "sh": 2186,
+        "hash": "#/home",
+        "h1": "把版本，\n握在手里。",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "heroes",
+        "sw": 375,
+        "iw": 375,
+        "sh": 2266,
+        "hash": "#/heroes",
+        "h1": "英雄强度榜",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "hero-detail",
+        "sw": 375,
+        "iw": 375,
+        "sh": 2253,
+        "hash": "#/hero/DA_Rakan19",
+        "h1": "洛",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comps",
+        "sw": 375,
+        "iw": 375,
+        "sh": 2973,
+        "hash": "#/comps",
+        "h1": "阵容雷达",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comp-detail",
+        "sw": 375,
+        "iw": 375,
+        "sh": 2523,
+        "hash": "#/comp/432009",
+        "h1": "护卫 · 贾克斯",
+        "overflowing": [
+          "comp-hero-art"
+        ],
+        "errors": 0
+      },
+      {
+        "name": "items",
+        "sw": 375,
+        "iw": 375,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "traits",
+        "sw": 375,
+        "iw": 375,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "me",
+        "sw": 375,
+        "iw": 375,
+        "sh": 1662,
+        "hash": "#/me",
+        "h1": "我的",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "compare",
+        "sw": 375,
+        "iw": 375,
+        "sh": 711,
+        "hash": "#/compare",
+        "h1": "数据摆在一起，\n强弱一眼看清。",
+        "overflowing": [],
+        "errors": 0
+      }
+    ]
+  },
+  {
+    "viewport": {
+      "name": "pixel7",
+      "width": 412,
+      "height": 915,
+      "dpr": 2.625,
+      "mobile": true
+    },
+    "routes": [
+      {
+        "name": "home",
+        "sw": 412,
+        "iw": 412,
+        "sh": 2186,
+        "hash": "#/home",
+        "h1": "把版本，\n握在手里。",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "heroes",
+        "sw": 412,
+        "iw": 412,
+        "sh": 2266,
+        "hash": "#/heroes",
+        "h1": "英雄强度榜",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "hero-detail",
+        "sw": 412,
+        "iw": 412,
+        "sh": 2264,
+        "hash": "#/hero/DA_Rakan19",
+        "h1": "洛",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comps",
+        "sw": 412,
+        "iw": 412,
+        "sh": 2973,
+        "hash": "#/comps",
+        "h1": "阵容雷达",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comp-detail",
+        "sw": 412,
+        "iw": 412,
+        "sh": 2518,
+        "hash": "#/comp/432009",
+        "h1": "护卫 · 贾克斯",
+        "overflowing": [
+          "comp-hero-art"
+        ],
+        "errors": 0
+      },
+      {
+        "name": "items",
+        "sw": 412,
+        "iw": 412,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "traits",
+        "sw": 412,
+        "iw": 412,
+        "sh": 1736,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "me",
+        "sw": 412,
+        "iw": 412,
+        "sh": 1662,
+        "hash": "#/me",
+        "h1": "我的",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "compare",
+        "sw": 412,
+        "iw": 412,
+        "sh": 915,
+        "hash": "#/compare",
+        "h1": "数据摆在一起，\n强弱一眼看清。",
+        "overflowing": [],
+        "errors": 0
+      }
+    ]
+  },
+  {
+    "viewport": {
+      "name": "desktop",
+      "width": 1366,
+      "height": 900,
+      "dpr": 1,
+      "mobile": false
+    },
+    "routes": [
+      {
+        "name": "home",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 2224,
+        "hash": "#/home",
+        "h1": "把版本，\n握在手里。",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "heroes",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 2304,
+        "hash": "#/heroes",
+        "h1": "英雄强度榜",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "hero-detail",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 2289,
+        "hash": "#/hero/DA_Rakan19",
+        "h1": "洛",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comps",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 3011,
+        "hash": "#/comps",
+        "h1": "阵容雷达",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "comp-detail",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 2577,
+        "hash": "#/comp/432009",
+        "h1": "护卫 · 贾克斯",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "items",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 1774,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "traits",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 1774,
+        "hash": "#/items",
+        "h1": "装备与羁绊",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "me",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 1647,
+        "hash": "#/me",
+        "h1": "我的",
+        "overflowing": [],
+        "errors": 0
+      },
+      {
+        "name": "compare",
+        "sw": 1366,
+        "iw": 1366,
+        "sh": 938,
+        "hash": "#/compare",
+        "h1": "数据摆在一起，\n强弱一眼看清。",
+        "overflowing": [],
+        "errors": 0
+      }
+    ]
+  }
+]

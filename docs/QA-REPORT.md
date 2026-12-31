@@ -1,0 +1,209 @@
+# QA 与验收报告
+
+- 日期：2026-12-31（Asia/Shanghai）
+- 环境：Windows 11 风格桌面环境；Microsoft Edge 无头（Playwright `chromium` 驱动）；Node v24.22.3（项目要求 ≥ 18.17）
+- 交付版本：弈势 v1.0.1 · PWA 壳缓存版本 `yishi-shell-1.0.6` · Android APK `com.yishi.tft` v1.0.1（versionCode 2，新私有密钥重签）
+- 数据版本：TFTSet19 · 19.2b（2026-12-31 21:39 +08:00 抓取）
+
+## 1. 验收清单
+
+| # | 要求 | 证据 | 结果 |
+|---|---|---|---|
+| 1 | 手机实时查看的英雄胜率核心 | 英雄榜 94 位英雄，登顶率/前四率/登场率/平均名次与评级；`tests/e2e.mjs` 首页、英雄榜、排序、筛选、加载更多；`tests/unit.test.mjs` 统计口径 | ✅ |
+| 2 | 可在手机上以软件（应用）形态使用 | PWA manifest（standalone、portrait、图标、快捷方式、4 张安装截图）；Service Worker 离线接管；**真实 Android APK（4.64MB，内置页面/素材/12 种子，手机直连更新）**；安装指引 | ✅ |
+| 3 | 主要适配红米 K40（393×873 CSS 像素 / 2.75x） | 所有正式截图以 1081×2401 物理像素生成；安全区、触控、底部导航、详情操作条均按手机优先设计；e2e 该视口全流程通过 | ✅ |
+| 4 | 兼容多款手机 | 360×740、375×667、412×915、430×932、1366×900 下横向溢出检查均为 0；`docs/viewport-audit-summary.json` 与 e2e 多尺寸段 | ✅ |
+| 5 | 实时刷新与真实数据 | 真实 MetaTFT 19.2b 数据；TTL 5 分钟；调度器；SSE 推送实测（e2e 第 9 组）；手动刷新、过期降级与快照兜底 | ✅ |
+| 6 | 探索并实现其他有价值功能 | 英雄详情近 7 日均名走势、动量窗口、热门三件套；阵容雷达与详情；装备与羁绊榜；2–3 位英雄对比；收藏；全局搜索；筛选；分享二维码；离线缓存 | ✅ |
+| 7 | 质量与可访问性 | 11/11 单元测试；13/13 端到端断言组；APK Web 数据链路 7/7 组；axe-core WCAG 2.1 A/AA 12 个状态 0 违规；19 张交付截图走查 | ✅ |
+| 8 | 可运行交付与文档 | `start.cmd` / `start-tunnel.cmd` / `start.sh` / Dockerfile；Node 服务；种子快照；README、数据方法论文档、本报告、截图；APK 构建脚本与 Android 技术文档 | ✅ |
+| 9 | Android APK 可直接安装 | `dist/yishi-tft-android-v1.0.1.apk`：aapt2 构建、apksigner v2/v3 校验通过、zipalign 通过、badging 正确；APK 内 Web 包模拟测试 7/7；**真机实装待用户验证（环境无设备）** | ✅（构建/静态/模拟通过；真机安装未执行，已披露） |
+
+## 2. 自动化测试结果
+
+### 2.1 单元测试（`node --test tests/unit.test.mjs`）
+
+```text
+ℹ tests 11
+ℹ pass 11
+ℹ fail 0
+ℹ duration_ms ~91ms
+```
+
+覆盖：
+
+1. `computeStats`：首名/前四/平均名次/登场率公式，空样本。
+2. `compositeScore`：范围与优劣排序。
+3. `rankAndAssignTiers`：100 个对象的 S/A/B/C/D 数量为 10/20/30/25/15；乱序输入排序；3 对象边界。
+4. `parseTraitKey`：档位后缀解析（包括 `UniqueTrait_1`）。
+5. 筛选配置：4 段位 × 3 时间窗，默认铂金+ / 近 3 天，非法参数。
+6. `normalizeSnapshot` 英雄：统计、三个窗口、动量、综合排序、评级。
+7. `normalizeSnapshot` 羁绊/装备：低样本档位不参与最佳档位；100 场装备被过滤；目录外 ID 丢弃。
+8. `normalizeSnapshot` 阵容：comps_stats 计算、小样本过滤、标题去重唯一、装备/羁绊/趋势/节奏中文化、source 选择。
+9. `normalizeSnapshot` 非法筛选抛错。
+10. `normalizeUnitDetail`：三件套按场次排序、低样本/不足 3 件组合过滤、单件/走势、时间排序。
+11. 真实数据完整性：94 位英雄全部映射、规则边界、12 个资产目录文件存在性、63 套阵容唯一标题、所有引用图片本地存在。
+
+复现：`node --test tests/unit.test.mjs`（输出写入本地 `tests/output/`，已 gitignore，不随公开仓库发布）。
+
+### 2.2 端到端测试（`node tests/e2e.mjs`，真实 Edge 无头 + 自起本地服务）
+
+```text
+✓ 首页：品牌、版本主视觉、3 个风向卡、英雄与阵容推荐均正常
+✓ 英雄榜：搜索、费用筛选、按登顶率排序、加载更多与空态重置均正常
+✓ 英雄详情：4 项指标、三件套（按热度排序）、近 7 日均名走势、热门单件、收藏与对比入口
+✓ 阵容雷达：本期首选、搜索隐藏推荐、成员/核心出装/走势与阵容收藏均正常
+✓ 装备与羁绊：装备详情与持有英雄、常规/独特羁绊切换、档位表与可选英雄
+✓ 我的：英雄/阵容收藏、二维码分享、4 步安装说明与偏好开关均可用
+✓ 英雄对比：搜索选择、并排 11 行指标、最佳项高亮，刷新后对比对象仍保留
+✓ 数据范围：段位×时间窗口切换、样本重载与刷新后的偏好持久化
+✓ 手动刷新与 SSE：另一次实时刷新可由服务端推送到已打开页面并自动更新
+✓ 实时刷新：手动刷新按钮可用并给出明确反馈
+✓ PWA：Service Worker 接管页面，断网刷新仍能展示缓存快照与离线提示
+✓ 多尺寸适配：360×740、412×915、430×932、1366×900 下列表与详情均无横向溢出
+✓ 在线全流程无页面异常、无控制台错误
+全部通过：13 项端到端断言组 ✓
+```
+
+关键细节：
+
+- 排序断言不是硬编码英雄名，而是从 DOM 读取指标验证非递增序列；三件套断言比较场次数字非递增，减少版本波动造成的脆弱测试。
+- SSE 场景：先点手动刷新；等待超过 15 秒强制刷新节流窗口后，由测试进程直接 `POST /api/refresh`，等待页面 toast「已同步最新数据」或更新时间变化；本次实际通过。若上游临时不可用，脚本会退化为验证「手动刷新失败提示」，但本次结果日志显示实际走了真实的 SSE 成功分支。
+- 离线场景在独立 browser context 中进行：等 Service Worker ready → 重载确认 controller → `context.setOffline(true)` → 重载 → 仍渲染 15 行英雄、离线提示与「离线快照」pill；关闭离线后退出。离线阶段的 `ERR_INTERNET_DISCONNECTED` 浏览器网络日志被过滤，非应用异常；在线阶段零 console error、零 pageerror。
+- 端到端测试使用独立随机端口与临时数据写入共享种子快照（启动会刷新默认快照），不影响 `data/` 之外的用户文件。复现：`node tests/e2e.mjs`（日志写入已 gitignore 的 `tests/output/`）；交付截图为 [`docs/screenshots/`](screenshots/) 中由 `tests/screenshots.mjs` 生成的 19 张（不含临时测试输出）。
+
+### 2.3 可访问性（`node tests/audit.mjs`，axe-core 4.14.1）
+
+审计范围：首页、英雄榜、英雄详情（加载前后）、阵容雷达、阵容详情、装备库、装备详情抽屉、羁绊榜、我的、筛选抽屉、英雄对比（2 位已选）共 12 个页面状态；规则集 WCAG 2.0 A/AA + WCAG 2.1 AA。
+
+```text
+axe-core 摘要：12 个页面状态，共 0 个节点级问题，其中 serious/critical 类型 0 个。
+```
+
+- 审计时因 CSP 禁止内联脚本注入，axe 使用 Playwright `bypassCSP: true` 上下文；产品自身的 CSP 未被修改。
+- 额外人工核对：`prefers-reduced-motion` 下关闭动画；键盘 Tab/Shift+Tab 抽屉内焦点循环、Esc 关闭；抽屉打开时页面滚动锁定；图标按钮均带 `aria-label`；筛选选项 `role=radio/aria-checked`；折叠结果的 `aria-live`；最弱对比度文字已调亮（`.about-version` 等）。
+- 复现：`node tests/audit.mjs`（原始 JSON/日志写入已 gitignore 的 `tests/output/`）。
+
+### 2.4 视口研究审计
+
+开发期视口审计脚本（未随包保留）在 393×873、360×740、375×667、412×915、1366×900 下逐页检查 9 个路由，所有页面 `scrollWidth == innerWidth`（无页面级横向滚动）；仅发现装饰性的 `.comp-hero-art` 撑出被 `overflow:hidden` 的容器 1–2px，不造成页面滚动。结果保存在 [`docs/viewport-audit-summary.json`](viewport-audit-summary.json)。
+
+E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页、英雄榜、阵容、装备、我的无横向溢出；合计覆盖 6 种视口。
+
+### 2.5 Android APK（独立安装包）
+
+**产物**：[`dist/yishi-tft-android-v1.0.1.apk`](../dist/yishi-tft-android-v1.0.1.apk)（安全重发版，替换误含旧测试密钥的 v1.0.0）
+
+| 项 | 结果 |
+|---|---|
+| 大小 / SHA-256 | 4,868,042 字节（4.64MB） / `04257661cc193f90bcdcda049947e8255925d533782f693e5b31199410174911` |
+| 包 / 版本 / min–target | `com.yishi.tft` · 1.0.1 (versionCode 2) · minSdk 24 / targetSdk 34 / compileSdk 35 |
+| 入口 / 标签 | `com.yishi.tft.MainActivity` · 弈势 · 竖屏 · exported=true |
+| 权限 / 明文流量 | INTERNET + ACCESS_NETWORK_STATE；`usesCleartextTraffic=false` |
+| 签名 | APK Signature Scheme v2=true、v3=true；v1=false（minSdk 24 兼容）；1 个签名者 `CN=Yishi, OU=Mobile, O=Yishi...`；**4096 位 RSA 新密钥**，证书 SHA-256 `2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b`；私钥不在仓库/zip 中 |
+| 对齐 / 归档 | `zipalign -c -v 4` 通过；Python `zipfile.testzip()` 无损坏；426 个条目（未压缩 7.98MB） |
+| 内置内容 | `assets/www/{index.html,styles.css,apk.js,assets/*,icons/*}`、`assets/apk-data/catalog.json` + 12 种子、`classes.dex`（13,888 字节）、资源表与图标 |
+| 构建工具 | JDK 21（`javac -source 8 -target 8`） + Android SDK Platform 35 + Build-Tools 35.0.1（aapt2 / d8 / zipalign / apksigner）；无 Gradle/AndroidX |
+
+**APK 独立运行能力（`node tests/apk-web.e2e.mjs`，7/7 通过）**
+
+1. 离线种子首屏：约 **0.2 秒**内渲染（最近一次 212ms），`window.__YISHI_LOCAL_MODE__=true`，不注册 Service Worker。
+2. 后台直连刷新：真实转发 **9 次** MetaTFT 请求并广播 `yishi-local-updated`，页面无感更新（模拟 MainActivity 的 CORS 代理）。
+3. 筛选切换：7 天 × 钻石+ 立即读取种子、后台完成实时刷新并同步到页面。
+4. 英雄详情：三件套 + 近 7 日均名走势通过直连 `unit_detail_items` / `unit_trends` 渲染成功。
+5. 上游不可用（503）：继续展示种子快照；手动刷新给出失败提示，不崩溃/不白屏。
+6. Android 专属：我的页显示“已作为应用运行”；分享面板显示 APK 说明（不出无效二维码）。
+7. 全流程无页面异常、无阻断性控制台错误。
+
+**验证边界（必须如实说明）**：当前构建环境没有连接 Android 真机、也没有可用硬件加速的模拟器 / ADB，因此**没有在真机上执行 `adb install` 并点开应用**。已完成的是：APK 真实构建、v2/v3 签名校验、zipalign、aapt2 badging/xmltree 清单校验、zip 完整性、APK 资源结构检查，以及在桌面 Chromium 中模拟 Android 的本地资源拦截与 CORS 代理、实际跑通 APK 内置 Web 包和实时数据链路。这里的“模拟”只覆盖资源拦截与跨域代理语义，不等价于真机上的 WebSettings/布局、WebView 生命周期与 HTTPS 安全上下文；真机首次安装与运行需要用户在红米 K40 上确认，常见问题与检查清单见 `android/README.md` 第 6 节。
+
+**日志**：构建与 APK Web 测试日志写入本地 `tests/output/`（已 gitignore，不随仓库发布，因其含构建机路径与签名命令细节）；**机器可读信息**：[`dist/apk-info.json`](../dist/apk-info.json)（含 SHA-256、证书指纹、版本与 SDK 范围）。
+
+## 3. 视觉走查记录
+
+红米 K40 视口（393×873 @ 2.75x）的 19 张交付截图位于 [`docs/screenshots/`](screenshots/)；以下问题在走查中被发现并已修复：
+
+| 发现 | 处理 |
+|---|---|
+| 首页「最热阵容」卡片标题在 3 列网格被截断为「花式…」 | 风向卡改用「主 C 名 + 主羁绊」短文案（德莱文 / 大触打击乐） |
+| 搜索面板结果行与页面搜索行都叫 `.search-row`，导致样式串扰与点击被挡 | 全局搜索结果改名 `.search-result-row`，样式限定回搜索面板 |
+| 全局搜索输入框被 column flex 撑到约 300px 高 | `.search-sheet-box { flex: 0 0 48px }` |
+| `.sheet-note` 为 flex，含 `<code>` 的说明句子断成竖列 | 改为相对定位 + 左侧留白，内联代码正常换行 |
+| 英雄详情近 7 日走势标题在 335px 内容宽内被挤成三行 | 标题 `white-space: nowrap`，父容器 `flex:1; min-width:0` |
+| 滚动窗口小字被截断（前四 … 均名 …） | 允许两行换行并设最小高度 |
+| 单英雄三件套初版按综合分排序，75 场小样本组合排第一 | 改为按出现场次降序，并将样本门槛提高到 `max(50, 0.2%×buildGames)` |
+| 21 人 K/DA 等极小样本导致羁绊榜虚高 | 最佳档位只取登场率 ≥ 0.1% 的档位；低样本仍展示在详情中并有标注 |
+| 装备说明去掉变量后出现「获得%额外」「在最初秒内」病句 | 清理中文间孤立 `%`；含未解析变量的装备说明不展示；保留 24 条无变量说明 |
+| 对比页均名动量 `+0.00` 被染红 | 小到四舍五入为零的变化显示 0.00 并使用中性色；英雄详情动量同样处理 |
+| 收藏/对比为空或仅 1 人时的文案不清晰 | 对比按钮按人数显示「继续添加英雄并对比」；对比提示按 1 人/0 人分别文案 |
+| 公网 HTTPS 隧道首次加载被全量图片预缓存拖慢，SW 安装卡住 | 壳资源预缓存增加单文件超时；图片改为按需缓存（仅 localhost 空闲后后台补齐）；前端打包为单个 `app.js`；新增 `/api/bootstrap` 合并首屏请求 |
+| 公网分享优先展示局域网 HTTP，无法直接安装 PWA | `/api/network` 读取正在运行的隧道地址；分享面板优先显示 HTTPS 地址与二维码，并隐藏不适用的 HTTP 警告 |
+| 羁绊效果文案去掉变量后残留「(2)%, %」等占位残片 | 过滤含孤立 `%` 的残句，只保留语义完整的效果句；无完整句的 2 个羁绊使用通用说明并引用档位表 |
+| 回访时本地缓存已上屏、但 `/api/bootstrap` 仍在高延迟隧道上等待时，点底部导航的 `hashchange` 被 `booting` 开关忽略，界面停在首页 | `booting` 期间只要目录与快照已在内存，hashchange 立即按缓存渲染；尚无缓存时才只记录路由待启动完成；公网回访实测 `#/home → #/heroes` 在 31ms 内出现 15 行英雄 |
+| 已安装 PWA 再次打开时壳资源仍走网络，慢隧道路由切换拖慢启动 | 导航改为 stale-while-revalidate；`app.js`/CSS/字体/图标改为以 SW 版本号为发布边界的缓存优先；`/api/bootstrap` 纳入 API 缓存；壳版本升至 1.0.4（随后因 APK 本地模式前端改动与安全重发升至 1.0.6） |
+| 仅靠 WebView 打开网页版仍需连接电脑/隧道，不能算真正的独立 APK | 新增 `android/` 独立安装包：内置页面/384 素材/12 种子 + 手机直连 MetaTFT 的本地数据层 + 原生 CORS 拦截器；见 2.5 与 `android/README.md` |
+| APK 首次实现时把 `loadUrl` 写在设置 `WebViewClient` 之前，首帧请求有漏拦截风险 | 调整 `MainActivity.onCreate`：设置好 `LocalClient`（含资源拦截器）与 `WebChromeClient`、`setContentView` 后再 `loadUrl`，重新构建并校验签名/哈希 |
+| **公开发布的 v1.0.0 误包含签名私钥 jks 与明文口令（独立复核 REVISE，P0）** | **已轮换**：生成新的 4096 位 RSA 私有密钥（证书 `2aa95d86…ad3e9b`，私钥保存在仓库外私有目录），重建并签名为 **v1.0.1 / versionCode 2**；从最新树与 zip 移除 jks、口令与 tests/output 日志；重写 main 为干净孤儿提交、删除旧 Release/tag 与旧 APK；移除文档中的口令与密钥路径；旧 1.0.0 用户需卸载重装。签名脚本改为环境变量/`.secrets`（已 gitignore），日志自动隐去口令 |
+
+## 4. 性能与资源观测
+
+| 项 | 实测 / 设计值 |
+|---|---|
+| `public/app.js` | 153.5KB raw / **45.2KB gzip** |
+| `public/styles.css` | 122.7KB raw / 19.1KB gzip |
+| `dist/yishi-tft-android-v1.0.1.apk` | 4.64MB（4,868,042 字节）；内置 `apk.js` 约 173KB；4096 位新证书重签 |
+| `/api/catalog` | 188.7KB raw / 28.8KB gzip |
+| 默认 `/api/meta` | 约 309KB raw / 47.7KB gzip |
+| `/api/bootstrap` 合并响应 | 本地约 77KB gzip；一次往返 |
+| 本地默认快照加载（服务端到本地） | 约 10–50ms（本地缓存命中）；首屏 `/api/bootstrap` 11ms（curl，服务端冷/热测试） |
+| 强制刷新一个范围 | 约 3–8 秒（取决于上游；并发去重） |
+| 全量 12 个范围预热 | 约 22 秒（并发 3） |
+| 图片总大小 | 384 张 WebP，约 3.5MB；头像 6–15KB、原画约 22KB、图标 1–6KB |
+| Service Worker 壳缓存 | 14 个资源（实际运行日志显示 15 个条目，包含 `/` 与 `/index.html` 的变体） |
+| 公网 Tunnelmole 免费隧道 | 冷启动 3–15 秒（受转发延迟影响）；SW 安装完成后回访按缓存优先 |
+| 内存/构建 | 前端无框架、无运行时第三方 CDN 请求；服务端仅 `qrcode` 一个生产依赖 |
+
+> 由于上游实时变化，数字（尤其公网隧道耗时）只代表采样时间点；本地 localhost 的加载延迟来自本机测量。
+
+## 5. 手工验证与降级场景
+
+| 场景 | 操作 | 观察 |
+|---|---|---|
+| 切到未缓存筛选（如大师+ · 近 7 天） | 筛选面板 → 应用并刷新 | 有种子时立即出数据并后台刷新；无种子时骨架屏 → 数据；24 秒内完成；刷新页面仍保持选择 |
+| 上游版本/字段异常 | 单元测试验证 `error` 字段、赛季保护逻辑；真实请求中未发生 | 保留旧快照/标记错误，不清空界面 |
+| 手动刷新节流 | 15 秒内再次点刷新/调用 POST | 返回旧快照 + `throttled:true`，页面提示「刚刚已同步过，稍后再试」 |
+| 离线刷新 | DevTools/Playwright 断网后刷新英雄榜 | 离线提示 + 15 行英雄 + 「离线快照」pill；恢复网络后提示消失 |
+| 分享地址 | 本机 localhost + 运行 `scripts/share-tunnel.mjs` 后打开分享 | 公网 HTTPS URL + 二维码为第一优先；下方仍列局域网备用地址 |
+| 未运行隧道时分享 | 无 `data/share-url.json` | 显示推荐局域网地址 + 二维码 + HTTP 无法安装的说明 |
+| 安装入口 | 无 `beforeinstallprompt` 的桌面/无头环境 | 自动落入「查看安装方法」4 步指引；在受支持 HTTPS 环境下会响应 `beforeinstallprompt` 显示「立即安装到手机」 |
+| 清除本地数据 | 我的 → 清除本地数据 → 确认 | 清空收藏/对比/偏好/本地快照与 CacheStorage，500ms 后重载；确认框可取消 |
+| 键盘 | Tab 打开抽屉、Shift+Tab 循环、Esc 关闭、⌘/Ctrl+K 搜索 | 均正常 |
+| APK 下载地址 | 本地服务 `GET /download/yishi.apk` | 200、`application/vnd.android.package-archive`、attachment 文件名与 `dist/` 文件一致；经免费隧道下载 4.6MB 较慢，不建议作为主要分发方式 |
+| APK 构建/签名 | `YISHI_KEYSTORE_PATH=<私有目录> node scripts/build-apk.mjs` | 成功输出 `dist/yishi-tft-android-v1.0.1.apk`；v2/v3 校验通过；新证书 `2aa95d86…ad3e9b`；SHA-256 `042576…4911` 记录在 `dist/apk-info.json`；私钥与日志不进入公开仓库/zip |
+| APK 内置 Web 包（模拟 Android 资源/CORS 代理） | `node tests/apk-web.e2e.mjs` | **7/7 通过**：离线种子首屏、后台真实直连刷新、筛选切换、详情走势/三件套、上游 503 降级、APK 分享面板、无页面错误 |
+| APK 真机安装 | 无 ADB/真机/模拟器 | **未执行**；已在 README / QA / Android 文档中如实披露，并提供真机检查清单 |
+
+## 6. 未完成/明确不在范围
+
+- **Android APK 已构建并提供，但未在本环境完成真机安装测试**（本机无可用 Android 设备/模拟器/ADB）；真机首次安装、MIUI 权限提示、手机网络直连 MetaTFT 的最终表现需用户在红米 K40 上确认。构建、签名、清单、对齐、内置 Web 数据链路均已验证。
+- **v1.0.0 签名私钥泄露已处置**：旧密钥/口令已从最新仓库树、发布 zip 与文档删除并作废；旧 Release/tag 已删除；main 已用新的干净提交重写。GitHub 无法保证已公开历史对象立即从所有缓存消失，因此安全依赖于密钥轮换——当前发布包一律由新私钥（证书 `2aa95d86…ad3e9b`）签名；如果曾安装旧 v1.0.0，请卸载后安装 v1.0.1。公开仓库、zip 与 `.secrets` 的边界已由 `.gitignore` 与打包排除列表固定。
+- APK 是自签名侧载包（非 Google Play），更新需重新安装；应用内无自动更新、无推送；实时数据由手机直接请求 MetaTFT，不经过弈势服务端缓存，地区网络可能影响更新；仍保留离线种子回退。
+- 无 iOS 原生 IPA 构建；iPhone 使用 PWA。
+- 公网地址为临时免费隧道；已实测 HTTPS 可访问并能安装 PWA，但不保证 24×7 可用。
+- 不依赖 Riot 官方账号/API，因此没有个人战绩、登录同步、实时游戏内读取等功能；已在 README 边界章节说明。
+- 新赛季自动切换未实现；目录/素材/种子需按文档脚本重建（Set 19 是本次交付目标）。
+- 审计只覆盖 12 个主要页面状态（未逐页展开所有弹窗/空态）；所有弹窗已通过共享组件与 E2E 覆盖基本交互，未发现严重问题。
+
+## 7. 复现步骤
+
+```bash
+# 从项目根目录（Linux/macOS 用对应 shell；Windows 下把 node 替换为实际 Node 可执行文件）
+node --test tests/unit.test.mjs
+node tests/e2e.mjs          # 会自起一个随机端口服务 + Edge 无头；需已安装 playwright-core 与系统 Edge
+node tests/audit.mjs        # 需 axe-core；如无系统 Edge 可设置 EDGE_PATH
+node tests/screenshots.mjs # 需先启动生产服务（默认 http://127.0.0.1:8787）与 playwright-core
+node scripts/build-apk.mjs # 需 JDK 17+ 与 Android SDK（platform-35 + build-tools 35.0.1，见 android/README.md）
+node tests/apk-web.e2e.mjs # 需先构建 APK Web 资源（build-apk.mjs 会自动构建）
+```
+
+依赖安装：`pnpm install`（或 `npm install`）。测试会写 `tests/output/`（已 gitignore、不随仓库发布），不会改 `public/` 或 `server/` 源码；E2E 启动的服务会后台刷新默认快照，因此会更新 `data/snapshots/3-platinum.json` 与 `data/history/`（这是预期行为，属于真实数据刷新）。构建 APK 需要私有签名密钥：设置 `YISHI_KEYSTORE_PATH`（及 `YISHI_KEYSTORE_PASS` 或同目录 `keystore-password.txt`）；没有密钥时脚本只在 `.secrets/` 生成测试密钥。
