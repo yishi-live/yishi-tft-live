@@ -1,0 +1,1605 @@
+{
+  "setNumber": "19",
+  "champions": [
+    {
+      "id": "DA_Elise19",
+      "name": "伊莉丝",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/elise/ui/t_19_elise_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/elise/ui/t_19_elise_pc.png"
+    },
+    {
+      "id": "DA_Gnar19",
+      "name": "纳尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/gnar/ui/t_19_gnar_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/gnar/ui/t_19_gnar_pc.png"
+    },
+    {
+      "id": "DA_Katarina19",
+      "name": "卡特琳娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/katarina/ui/t_19_katarina_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/katarina/ui/t_19_katarina_pc.png"
+    },
+    {
+      "id": "DA_Kayn19",
+      "name": "凯隐",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/kayn/ui/t_19_kayn_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/kayn/ui/t_19_kayn_pc.png"
+    },
+    {
+      "id": "DA_Kennen19",
+      "name": "凯南",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/kennen/ui/t_19_kennen_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/kennen/ui/t_19_kennen_pc.png"
+    },
+    {
+      "id": "DA_Kobuko19",
+      "name": "可酷伯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/kobuko/ui/t_19_kobuko_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/kobuko/ui/t_19_kobuko_pc.png"
+    },
+    {
+      "id": "DA_Lillia19",
+      "name": "莉莉娅",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/lillia/ui/t_19_lillia_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/lillia/ui/t_19_lillia_pc.png"
+    },
+    {
+      "id": "DA_Neeko19",
+      "name": "妮蔻",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/neeko/ui/t_19_neeko_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/neeko/ui/t_19_neeko_pc.png"
+    },
+    {
+      "id": "DA_Olaf19",
+      "name": "奥拉夫",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/olaf/ui/t_19_olaf_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/olaf/ui/t_19_olaf_pc.png"
+    },
+    {
+      "id": "DA_Sett19",
+      "name": "瑟提",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/sett/ui/t_19_sett_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/sett/ui/t_19_sett_pc.png"
+    },
+    {
+      "id": "DA_Taric19",
+      "name": "塔里克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/taric/ui/t_19_taric_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/taric/ui/t_19_taric_pc.png"
+    },
+    {
+      "id": "DA_Varus19",
+      "name": "韦鲁斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/varus/ui/t_19_varus_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/varus/ui/t_19_varus_pc.png"
+    },
+    {
+      "id": "DA_Yunara19",
+      "name": "芸阿娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/yunara/ui/t_19_yunara_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/yunara/ui/t_set19_ionic_spark_yunara_pc_256x153.png"
+    },
+    {
+      "id": "DA_Ziggs19",
+      "name": "吉格斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ziggs/ui/t_19_ziggs_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ziggs/ui/t_19_ziggs_pc.png"
+    },
+    {
+      "id": "DA_Zoe19",
+      "name": "佐伊",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/zoe/ui/t_19_zoe_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/zoe/ui/t_19_zoe_pc.png"
+    },
+    {
+      "id": "DA_Annie19",
+      "name": "安妮",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/annie/ui/t_19_annie_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/annie/ui/t_19_annie_pc.png"
+    },
+    {
+      "id": "DA_Ashe19",
+      "name": "艾希",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ashe/ui/t_19_ashe_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ashe/ui/t_19_ashe_pc.png"
+    },
+    {
+      "id": "DA_Camille19",
+      "name": "卡蜜尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/camille_/ui/t_19_camille_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/camille_/ui/t_19_camille_pc.png"
+    },
+    {
+      "id": "DA_Ezreal19",
+      "name": "伊泽瑞尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ezreal/ui/t_19_ezreal_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ezreal/ui/t_19_ezreal_pc.png"
+    },
+    {
+      "id": "DA_Gragas19",
+      "name": "古拉加斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/gragas/ui/t_19_gragas_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/gragas/ui/t_19_gragas_pc.png"
+    },
+    {
+      "id": "DA_Illaoi19",
+      "name": "俄洛伊",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/illaoi/ui/t_19_illaoi_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/illaoi/ui/t_19_illaoi_pc.png"
+    },
+    {
+      "id": "DA_Jax19",
+      "name": "贾克斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/jax/ui/t_19_jax_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/jax/ui/t_19_jax_pc.png"
+    },
+    {
+      "id": "DA_Karthus19",
+      "name": "卡尔萨斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/karthus/ui/t_19_karthus_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/karthus/ui/t_19_karthus_pc.png"
+    },
+    {
+      "id": "DA_Lucian19",
+      "name": "卢锡安",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/lucian/ui/t_19_lucian_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/lucian/ui/t_19_lucian_pc.png"
+    },
+    {
+      "id": "DA_Lulu19",
+      "name": "璐璐",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/lulu/ui/t_19_lulu_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/lulu/ui/t_19_lulu_pc.png"
+    },
+    {
+      "id": "DA_Lux19",
+      "name": "拉克丝",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/lux/ui/t_19_lux_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/lux/ui/t_set19_ionic_spark_lux_pc_256x152__1_.png"
+    },
+    {
+      "id": "DA_Nasus19",
+      "name": "内瑟斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/nasus/ui/t_19_nasus_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/nasus/ui/t_19_nasus_pc.png"
+    },
+    {
+      "id": "DA_Qiyana19",
+      "name": "奇亚娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/qiyana/ui/t_19_qiyana_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/qiyana/ui/t_19_qiyana_pc.png"
+    },
+    {
+      "id": "DA_RenataGlasc19",
+      "name": "烈娜塔·戈拉斯克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/renataglasc/ui/adjusted/t_set19_renata_mobile_adj_512x512.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/renataglasc/ui/adjusted/t_set19_renata_pc_adj_256x152.png"
+    },
+    {
+      "id": "DA_Renekton19",
+      "name": "雷克顿",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/renekton/ui/t_19_renekton_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/renekton/ui/t_19_renekton_pc.png"
+    },
+    {
+      "id": "DA_Samira19",
+      "name": "莎弥拉",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/samira/ui/adjusted/t_set19_samira_mobile_adj_512x512.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/samira/ui/adjusted/t_set19_samira_pc_adj_256x152.png"
+    },
+    {
+      "id": "DA_Seraphine19_Indie",
+      "name": "萨勒芬妮",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/seraphine/ui/t_set19_seraphinef1_photoshop_mobile_512x512.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/seraphine/ui/t_set19_seraphinef1_photoshop_pc_256x152.png"
+    },
+    {
+      "id": "DA_Tristana19",
+      "name": "崔丝塔娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/tristana/ui/t_19_tristana_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/tristana/ui/t_19_tristana_pc.png"
+    },
+    {
+      "id": "DA_Alune19",
+      "name": "拉露恩",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/alune/ui/t_19_alune_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/alune/ui/t_19_alune_pc.png"
+    },
+    {
+      "id": "DA_Amumu19",
+      "name": "阿木木",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/amumu/ui/t_19_amumu_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/amumu/ui/t_19_amumu_pc.png"
+    },
+    {
+      "id": "DA_Bard19",
+      "name": "巴德",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/bard/ui/t_19_bard_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/bard/ui/t_19_bard_pc.png"
+    },
+    {
+      "id": "DA_Braum19",
+      "name": "布隆",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/braum/ui/t_19_braum_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/braum/ui/t_19_braum_pc.png"
+    },
+    {
+      "id": "DA_Briar19",
+      "name": "贝蕾亚",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/briar/ui/t_19_briar_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/briar/ui/t_19_briar_pc.png"
+    },
+    {
+      "id": "DA_Ekko19",
+      "name": "艾克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ekko/ui/t_19_ekko_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ekko/ui/t_19_ekko_pc.png"
+    },
+    {
+      "id": "DA_Evelynn19",
+      "name": "伊芙琳",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/evelynn/ui/t_19_evelynn_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/evelynn/ui/t_19_evelynn_pc.png"
+    },
+    {
+      "id": "DA_Galio19",
+      "name": "加里奥",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/galio/ui/t_19_galio_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/galio/ui/t_19_galio_pc.png"
+    },
+    {
+      "id": "DA_Kaisa19",
+      "name": "卡莎",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/kaisa/ui/t_19_kaisa_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/kaisa/ui/t_19_kaisa_pc.png"
+    },
+    {
+      "id": "DA_KSante19",
+      "name": "奎桑提",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ksante/ui/t_19_ksante_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ksante/ui/t_19_ksante_pc.png"
+    },
+    {
+      "id": "DA_Malzahar19",
+      "name": "玛尔扎哈",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/malzahar/ui/t_19_malzahar_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/malzahar/ui/t_19_malzahar_pc.png"
+    },
+    {
+      "id": "DA_Senna19",
+      "name": "赛娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/senna/ui/t_19_senna_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/senna/ui/t_19_senna_pc.png"
+    },
+    {
+      "id": "DA_Swain19",
+      "name": "斯维因",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/swain/ui/t_19_swain_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/swain/ui/t_19_swain_pc.png"
+    },
+    {
+      "id": "DA_Syndra19",
+      "name": "辛德拉",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/syndra/ui/t_19_syndra_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/syndra/ui/t_19_syndra_pc.png"
+    },
+    {
+      "id": "DA_Thresh19",
+      "name": "锤石",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/thresh/ui/t_19_thresh_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/thresh/ui/t_19_thresh_pc.png"
+    },
+    {
+      "id": "DA_Tibbers19",
+      "name": "提伯斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/tibbers/ui/t_19_tibbers_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/tibbers/ui/t_19_tibbers_pc.png"
+    },
+    {
+      "id": "DA_Viego19",
+      "name": "佛耶戈",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/viego/ui/t_19_viego_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/viego/ui/t_19_viego_pc.png"
+    },
+    {
+      "id": "DA_Yuumi19",
+      "name": "悠米",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/yuumi/ui/t_19_yuumi_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/yuumi/ui/t_19_yuumi_pc.png"
+    },
+    {
+      "id": "DA_19_Ahri",
+      "name": "阿狸",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/ahri/ui/t_19_ahri_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/ahri/ui/t_19_ahri_pc.png"
+    },
+    {
+      "id": "DA_Alistar19",
+      "name": "阿利斯塔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/alistar/ui/t_19_alistar_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/alistar/ui/t_19_alistar_pc.png"
+    },
+    {
+      "id": "DA_Aurora19",
+      "name": "阿萝拉",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/aurora/ui/t_19_aurora_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/aurora/ui/t_19_aurora_pc.png"
+    },
+    {
+      "id": "DA_Draven19",
+      "name": "德莱文",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/draven/ui/t_19_draven_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/draven/ui/t_19_draven_pc.png"
+    },
+    {
+      "id": "DA_Garen19",
+      "name": "盖伦",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/garen/ui/t_19_garen_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/garen/ui/t_19_garen_pc.png"
+    },
+    {
+      "id": "DA_Graves19",
+      "name": "格雷福斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/graves/ui/t_19_graves_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/graves/ui/t_19_graves_pc.png"
+    },
+    {
+      "id": "DA_Jhin19",
+      "name": "烬",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/jhin/ui/t_19_jhin_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/jhin/ui/t_19_jhin_pc.png"
+    },
+    {
+      "id": "DA_Jinx19",
+      "name": "金克丝",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/jinx/ui/t_19_jinx_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/jinx/ui/t_19_jinx_pc.png"
+    },
+    {
+      "id": "DA_Kayle19",
+      "name": "凯尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/kayle/ui/t_19_kayle_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/kayle/ui/t_19_kayle_pc.png"
+    },
+    {
+      "id": "DA_Leona19",
+      "name": "蕾欧娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/leona/ui/t_19_leona_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/leona/ui/t_19_leona_pc.png"
+    },
+    {
+      "id": "DA_Locke19",
+      "name": "洛克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/locke/ui/t_19_locke_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/locke/ui/t_19_locke_pc.png"
+    },
+    {
+      "id": "DA_Mel19",
+      "name": "梅尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/mel/ui/t_19_mel_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/mel/ui/t_19_mel_pc.png"
+    },
+    {
+      "id": "DA_Shyvana19",
+      "name": "希瓦娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/shyvana/ui/t_19_shyvana_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/shyvana/ui/t_19_shyvana_pc.png"
+    },
+    {
+      "id": "DA_Vayne19",
+      "name": "薇恩",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/vayne/ui/t_19_vayne_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/vayne/ui/t_set19_vayne_photoshop5.png"
+    },
+    {
+      "id": "DA_Wukong19",
+      "name": "孙悟空",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/wukong/ui/t_19_wukong_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/wukong/ui/t_19_wukong_pc.png"
+    },
+    {
+      "id": "DA_Xayah19",
+      "name": "霞",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/xayah/ui/t_19_xayah_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/xayah/ui/t_19_xayah_pc.png"
+    },
+    {
+      "id": "DA_Yasuo19",
+      "name": "亚索",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/yasuo/ui/t_19_yasuo_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/yasuo/ui/t_19_yasuo_pc.png"
+    },
+    {
+      "id": "DA_Yone19",
+      "name": "永恩",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/yone/ui/t_19_yone_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/yone/ui/t_19_yone_pc.png"
+    },
+    {
+      "id": "DA_Yorick19",
+      "name": "约里克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/yorick/ui/t_19_yorick_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/yorick/ui/t_19_yorick_pc.png"
+    },
+    {
+      "id": "DA_Zac19",
+      "name": "扎克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/zac/ui/t_19_zac_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/zac/ui/t_19_zac_pc.png"
+    },
+    {
+      "id": "DA_AkaliKDA19",
+      "name": "阿卡丽",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/akali_kda/ui/t_set19_akali_mobile_512x512.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/akali_kda/ui/t_19_akalikda_pc.png"
+    },
+    {
+      "id": "DA_Akali_TrueDamage19",
+      "name": "阿卡丽",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/akali_truedamage/ui/t_set19_akali_mobile_512x513.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/akali_truedamage/ui/t_19_akalitruedamage_pc1.png"
+    },
+    {
+      "id": "DA_BaronNashor19",
+      "name": "纳什男爵",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/baronnashor/ui/t_19_baronnashor_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/baronnashor/ui/t_19_baronnashor_pc.png"
+    },
+    {
+      "id": "DA_Aphelios19",
+      "name": "厄斐琉斯",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/aphelios/ui/t_19_aphelios_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/aphelios/ui/t_19_aphelios_pc.png"
+    },
+    {
+      "id": "DA_DrMundo19",
+      "name": "蒙多医生",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/drmundo/ui/t_19_drmundo_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/drmundo/ui/t_19_drmundo_pc.png"
+    },
+    {
+      "id": "DA_Gwen19",
+      "name": "格温",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/gwen/ui/t_19_gwen_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/gwen/ui/t_19_gwen_pc.png"
+    },
+    {
+      "id": "DA_Janna19",
+      "name": "迦娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/janna/ui/t_19_janna_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/janna/ui/t_19_janna_pc.png"
+    },
+    {
+      "id": "DA_MissFortune19",
+      "name": "厄运小姐",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/missfortune/ui/t_19_missfortune_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/missfortune/ui/t_19_missfortune_pc.png"
+    },
+    {
+      "id": "DA_Mordekaiser19",
+      "name": "莫德凯撒",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/mordekaiser/ui/t_19_mordekaiser_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/mordekaiser/ui/t_19_mordekaiser_pc.png"
+    },
+    {
+      "id": "DA_Nidalee19",
+      "name": "奈德丽",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/nidalee/ui/t_19_nidalee_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/nidalee/ui/t_19_nidalee_pc.png"
+    },
+    {
+      "id": "DA_Nunu19",
+      "name": "努努和威朗普",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/nunu/ui/t_19_nunu_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/nunu/ui/t_19_nunu_pc.png"
+    },
+    {
+      "id": "DA_Pyke19",
+      "name": "派克",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/pyke/ui/t_19_pyke_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/pyke/ui/t_19_pyke_pc.png"
+    },
+    {
+      "id": "DA_Rell19",
+      "name": "芮尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/rell/ui/t_19_rell_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/rell/ui/t_19_rell_pc.png"
+    },
+    {
+      "id": "DA_Sona19",
+      "name": "娑娜",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/sona/ui/t_sona19_base_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/sona/ui/t_sona19_base_pc.png"
+    },
+    {
+      "id": "DA_Smeech19",
+      "name": "史密奇",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/smeech/ui/t_19_smeech_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/smeech/ui/t_19_smeech_pc.png"
+    },
+    {
+      "id": "DA_Taliyah19",
+      "name": "塔莉垭",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/taliyah/ui/t_19_taliyah_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/taliyah/ui/t_19_taliyah_pc.png"
+    },
+    {
+      "id": "DA_Teemo19",
+      "name": "提莫",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/teemo/ui/t_19_teemo_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/teemo/ui/t_19_teemo_pc.png"
+    },
+    {
+      "id": "DA_TwistedFate19",
+      "name": "崔斯特",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/twisted_fate/ui/t_19_twistedfate_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/twisted_fate/ui/t_19_twistedfate_pc.png"
+    },
+    {
+      "id": "DA_Vi19",
+      "name": "蔚",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/vi/ui/t_19_vi_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/vi/ui/t_19_vi_pc.png"
+    },
+    {
+      "id": "DA_Vladimir19",
+      "name": "弗拉基米尔",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/vladimir/ui/t_19_vladimir_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/vladimir/ui/t_19_vladimir_pc.png"
+    },
+    {
+      "id": "DA_Zeri19",
+      "name": "泽丽",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/zeri/ui/t_19_zeri_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/zeri/ui/t_19_zeri_pc.png"
+    },
+    {
+      "id": "DA_LeeSin19",
+      "name": "李青",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/leesin/ui/t_19_leesin_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/leesin/ui/t_19_leesin_pc.png"
+    },
+    {
+      "id": "DA_Rakan19",
+      "name": "洛",
+      "squareIcon": "tft/plugins/gamefeatures/set_19/content/champions/rakan/ui/t_19_rakan_mobile.png",
+      "icon": "tft/plugins/gamefeatures/set_19/content/champions/rakan/ui/t_19_rakan_pc.png"
+    }
+  ],
+  "traits": [
+    {
+      "id": "DA_Arcanist19",
+      "name": "法师",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/t_arcanist19.png"
+    },
+    {
+      "id": "DA_Renegade19",
+      "name": "非主流",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_renegade.png"
+    },
+    {
+      "id": "DA_Hitmaker19",
+      "name": "音乐制作人",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hitmaker.png"
+    },
+    {
+      "id": "DA_Bodyguard19",
+      "name": "护卫",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_bodyguard.png"
+    },
+    {
+      "id": "DA_Frontman19",
+      "name": "主唱",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_frontman.png"
+    },
+    {
+      "id": "DA_Choreographer19",
+      "name": "编舞师",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_choreographer.png"
+    },
+    {
+      "id": "DA_DemonVision19",
+      "name": "摇滚恶魔",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_rock.png"
+    },
+    {
+      "id": "DA_EDM19",
+      "name": "电子舞曲",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_edm.png"
+    },
+    {
+      "id": "DA_Encore19",
+      "name": "安可",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_encore.png"
+    },
+    {
+      "id": "DA_Juggernaut19",
+      "name": "主宰",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_juggernaut.png"
+    },
+    {
+      "id": "DA_GlitterBomb19",
+      "name": "高能流行",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hyperpop.png"
+    },
+    {
+      "id": "DA_Heartsteel19",
+      "name": "心之钢",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_heartsteel.png"
+    },
+    {
+      "id": "DA_Heavenscale19",
+      "name": "国风",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_heavenscale.png"
+    },
+    {
+      "id": "DA_Illbeats19",
+      "name": "大触打击乐",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_illbeats.png"
+    },
+    {
+      "id": "DA_IonicSpark19",
+      "name": "离子火花",
+      "iconSource": "tft/plugins/gamefeatures/ui_shared/content/textures/icons/set19/t_traiticon_19_ionicspark.png"
+    },
+    {
+      "id": "DA_KDA19",
+      "name": "K/DA",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_kda.png"
+    },
+    {
+      "id": "DA_Manager19",
+      "name": "经纪人",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_manager.png"
+    },
+    {
+      "id": "DA_Mosher19",
+      "name": "舞者",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_slayer.png"
+    },
+    {
+      "id": "DA_OceanSong19",
+      "name": "海之歌",
+      "iconSource": "tft/plugins/gamefeatures/ui_shared/content/textures/icons/set19/t_traiticon_19_beachpop.png"
+    },
+    {
+      "id": "DA_Pentakill19",
+      "name": "五杀乐队",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_pentakill.png"
+    },
+    {
+      "id": "DA_Prodigy19",
+      "name": "天才",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_prodigy.png"
+    },
+    {
+      "id": "DA_Swiftstriker19",
+      "name": "迅击鼓手",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_swiftstriker.png"
+    },
+    {
+      "id": "DA_Trickshot19",
+      "name": "花式射手",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_trickshot.png"
+    },
+    {
+      "id": "DA_TrueDamage19",
+      "name": "真实伤害",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_truedamage.png"
+    },
+    {
+      "id": "DA_Virtuosos19",
+      "name": "古典乐",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_virtuoso.png"
+    },
+    {
+      "id": "DA_Jazz19",
+      "name": "爵士乐",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_jazz.png"
+    },
+    {
+      "id": "DA_TwistedFate19_UniqueTrait",
+      "name": "探戈",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/twisted_fate/uniquetrait/t_traiticon_19_tango.png"
+    },
+    {
+      "id": "DA_Garen19_UniqueTrait",
+      "name": "合成器浪潮",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/garen/uniquetrait/t_traiticon_19_synthwave.png"
+    },
+    {
+      "id": "DA_Amumu19_UniqueTrait",
+      "name": "EMO",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/amumu/uniquetrait/t_amumu19_uniquetrait_icon.png"
+    },
+    {
+      "id": "DA_Nunu19_UniqueTrait",
+      "name": "迪斯科",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_disco.png"
+    },
+    {
+      "id": "DA_Gwen19_UniqueTrait",
+      "name": "灵罗吉他",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_melodicheart.png"
+    },
+    {
+      "id": "DA_Rell19_UniqueTrait",
+      "name": "节奏大师",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_synchmancer.png"
+    },
+    {
+      "id": "DA_RnB19",
+      "name": "R&B",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_rnb.png"
+    },
+    {
+      "id": "DA_Zeri19_UniqueTrait",
+      "name": "哥特",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/zeri/uniquetrait/t_traiticon_19_goth.png"
+    },
+    {
+      "id": "DA_DrMundo19_UniqueTrait",
+      "name": "唱片大亨",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/drmundo/uniquetrait/textures/t_traiticon_19_recordmogul.png"
+    },
+    {
+      "id": "DA_Alistar19_UniqueTrait",
+      "name": "乡村音乐",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_country.png"
+    },
+    {
+      "id": "DA_Teemo19_UniqueTrait",
+      "name": "气氛大王",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hypeman.png"
+    },
+    {
+      "id": "DA_Seraphine19_IndieTrait",
+      "name": "独立音乐人",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_indie.png"
+    },
+    {
+      "id": "DA_Seraphine19_RisingStarTrait",
+      "name": "明日新星",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_risingstar.png"
+    },
+    {
+      "id": "DA_Seraphine19_SuperstarTrait",
+      "name": "超级巨星",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_superstar.png"
+    },
+    {
+      "id": "DA_Malzahar19_UniqueTrait",
+      "name": "作曲家",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_composer.png"
+    },
+    {
+      "id": "DA_Sona19_UniqueTrait",
+      "name": "音乐总监",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_producer.png"
+    },
+    {
+      "id": "DA_Collab19",
+      "name": "合奏",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_collab.png"
+    },
+    {
+      "id": "DA_Janna19_UniqueTrait",
+      "name": "乐风仙子",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_windblessed.png"
+    },
+    {
+      "id": "DA_MissFortune19_UniqueTrait",
+      "name": "8比特音乐",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/missfortune/uniquetrait/t_missfortune19_uniquetrait_icon.png"
+    },
+    {
+      "id": "DA_Nidalee19_UniqueTrait",
+      "name": "马里亚奇",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_mariachi.png"
+    },
+    {
+      "id": "DA_BaronNashor19_UniqueTrait",
+      "name": "一只怪乐团",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_onemonsterband.png"
+    },
+    {
+      "id": "DA_Akali_TrueDamage19_UniqueTrait",
+      "name": "说唱女王",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_freestyle.png"
+    },
+    {
+      "id": "DA_MysticInstrument19",
+      "name": "神秘乐器",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_composer.png"
+    },
+    {
+      "id": "DA_Rakan19_UniqueTrait",
+      "name": "幻翎BOYS",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/rakan/uniquetrait/t_rakan19_uniquetrait_icon.png"
+    }
+  ],
+  "items": [
+    {
+      "id": "DA_Evenshroud",
+      "name": "薄暮法袍",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/evenshroud/t_evenshroud.png"
+    },
+    {
+      "id": "DA_ArchangelsStaff",
+      "name": "大天使之杖",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/archangelsstaff/t_archangelsstaff.png"
+    },
+    {
+      "id": "DA_GuinsoosRageblade",
+      "name": "鬼索的狂暴之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/guinsoosrageblade/t_guinsoosrageblade.png"
+    },
+    {
+      "id": "DA_HextechGunblade",
+      "name": "海克斯科技枪刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/hextechgunblade/t_hextechgunblade.png"
+    },
+    {
+      "id": "DA_KrakensFury",
+      "name": "海妖之怒",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/krakensfury/t_krakensfury.png"
+    },
+    {
+      "id": "DA_RedBuff",
+      "name": "红霸符",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/redbuff/t_redbuff.png"
+    },
+    {
+      "id": "DA_BrambleVest",
+      "name": "棘刺背心",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bramblevest/t_bramblevest.png"
+    },
+    {
+      "id": "DA_SteadfastHeart",
+      "name": "坚定之心",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/steadfastheart/t_steadfastheart.png"
+    },
+    {
+      "id": "DA_DragonsClaw",
+      "name": "巨龙之爪",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/dragonsclaw/t_dragonsclaw.png"
+    },
+    {
+      "id": "DA_GiantSlayer",
+      "name": "巨人杀手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/giantslayer/t_giantslayer.png"
+    },
+    {
+      "id": "DA_WarmogsArmor",
+      "name": "狂徒铠甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/warmogsarmor/t_warmogsarmor.png"
+    },
+    {
+      "id": "DA_BlueBuff",
+      "name": "蓝霸符",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bluebuff/t_bluebuff.png"
+    },
+    {
+      "id": "DA_IonicSpark",
+      "name": "离子火花",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/ionicspark/t_ionicspark.png"
+    },
+    {
+      "id": "DA_Crownguard",
+      "name": "冕卫",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/crownguard/t_crownguard.png"
+    },
+    {
+      "id": "DA_RabadonsDeathcap",
+      "name": "灭世者的死亡之帽",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/rabadonsdeathcap/t_rabadonsdeathcap.png"
+    },
+    {
+      "id": "DA_Morellonomicon",
+      "name": "莫雷洛秘典",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/morellonomicon/t_morellonomicon.png"
+    },
+    {
+      "id": "DA_NashorsTooth",
+      "name": "纳什之牙",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/nashorstooth/t_nashorstooth.png"
+    },
+    {
+      "id": "DA_StrikersFlail",
+      "name": "强袭者的链枷",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/strikersflail/t_strikersflail.png"
+    },
+    {
+      "id": "DA_ThiefsGloves",
+      "name": "窃贼手套",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/thiefsgloves/t_thiefsgloves.png"
+    },
+    {
+      "id": "DA_SunfireCape",
+      "name": "日炎斗篷",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/sunfirecape/t_sunfirecape.png"
+    },
+    {
+      "id": "DA_ProtectorsVow",
+      "name": "圣盾使的誓约",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/protectorsvow/t_protectorsvow.png"
+    },
+    {
+      "id": "DA_GargoyleStoneplate",
+      "name": "石像鬼石板甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/gargoylestoneplate/t_gargoylestoneplate.png"
+    },
+    {
+      "id": "DA_AdaptiveHelm",
+      "name": "适应性头盔",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/adaptivehelm/t_adaptivehelm.png"
+    },
+    {
+      "id": "DA_Quicksilver",
+      "name": "水银",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/quicksilver/t_quicksilver.png"
+    },
+    {
+      "id": "DA_SpearOfShojin",
+      "name": "朔极之矛",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/spearofshojin/t_spearofshojin.png"
+    },
+    {
+      "id": "DA_SteraksGage",
+      "name": "斯特拉克的挑战护手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/steraksgage/t_steraksgage.png"
+    },
+    {
+      "id": "DA_Deathblade",
+      "name": "死亡之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/deathblade/t_deathblade.png"
+    },
+    {
+      "id": "DA_TitansResolve",
+      "name": "泰坦的坚决",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/titansresolve/t_titansresolve.png"
+    },
+    {
+      "id": "DA_InfinityEdge",
+      "name": "无尽之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/infinityedge/t_infinityedge.png"
+    },
+    {
+      "id": "DA_VoidStaff",
+      "name": "虚空之杖",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/voidstaff/t_voidstaff.png"
+    },
+    {
+      "id": "DA_EdgeOfNight",
+      "name": "夜之锋刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/edgeofnight/t_edgeofnight.png"
+    },
+    {
+      "id": "DA_Bloodthirster",
+      "name": "饮血剑",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bloodthirster/t_bloodthirster.png"
+    },
+    {
+      "id": "DA_SpiritVisage",
+      "name": "振奋盔甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/spiritvisage/t_spiritvisage.png"
+    },
+    {
+      "id": "DA_HandOfJustice",
+      "name": "正义之手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/handofjustice/t_handofjustice.png"
+    },
+    {
+      "id": "DA_JeweledGauntlet",
+      "name": "珠光护手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/jeweledgauntlet/t_jeweledgauntlet.png"
+    },
+    {
+      "id": "DA_LastWhisper",
+      "name": "最后的轻语",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/lastwhisper/t_lastwhisper.png"
+    },
+    {
+      "id": "DA_Component_BFSword",
+      "name": "暴风大剑",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_bfsword/t_component_bfsword.png"
+    },
+    {
+      "id": "DA_Component_RecurveBow",
+      "name": "反曲之弓",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_recurvebow/t_component_recurvebow.png"
+    },
+    {
+      "id": "DA_Component_NegatronCloak",
+      "name": "负极斗篷",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_negatroncloak/t_component_negatroncloak.png"
+    },
+    {
+      "id": "DA_Component_Spatula",
+      "name": "金铲铲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_spatula/t_component_spatula.png"
+    },
+    {
+      "id": "DA_Component_FryingPan",
+      "name": "金锅锅",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_fryingpan/t_component_fryingpan.png"
+    },
+    {
+      "id": "DA_Component_GiantsBelt",
+      "name": "巨人腰带",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_giantsbelt/t_component_giantsbelt.png"
+    },
+    {
+      "id": "DA_Component_TearOfTheGoddess",
+      "name": "女神之泪",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_tearofthegoddess/t_component_tearofthegoddess.png"
+    },
+    {
+      "id": "DA_Component_SparringGloves",
+      "name": "拳套",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_sparringgloves/t_component_sparringgloves.png"
+    },
+    {
+      "id": "DA_Component_ChainVest",
+      "name": "锁子甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_chainvest/t_component_chainvest.png"
+    },
+    {
+      "id": "DA_Component_NeedlesslyLargeRod",
+      "name": "无用大棒",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/component_needlesslylargerod/t_component_needlesslylargerod.png"
+    },
+    {
+      "id": "DA_Choreographer19_Emblem",
+      "name": "编舞师纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_choreographer19_emblem.png"
+    },
+    {
+      "id": "DA_IllBeats19_Emblem",
+      "name": "大触打击乐纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_illbeats19_emblem.png"
+    },
+    {
+      "id": "DA_Arcanist19_Emblem",
+      "name": "法师纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_arcanist19_emblem.png"
+    },
+    {
+      "id": "DA_Renegade19_Emblem",
+      "name": "非主流纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_renegade_emblem.png"
+    },
+    {
+      "id": "DA_GlitterBomb19_Emblem",
+      "name": "高能流行纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_hyperpop19_emblem.png"
+    },
+    {
+      "id": "DA_Virtuosos19_Emblem",
+      "name": "古典乐纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_virtuosos19_emblem.png"
+    },
+    {
+      "id": "DA_Oceansong19_Emblem",
+      "name": "海之歌纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_oceansong19_emblem.png"
+    },
+    {
+      "id": "DA_Bodyguard19_Emblem",
+      "name": "护卫纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_bodyguard_emblem.png"
+    },
+    {
+      "id": "DA_Manager19_Emblem",
+      "name": "经纪人纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_manager19_emblem.png"
+    },
+    {
+      "id": "DA_Jazz19_Emblem",
+      "name": "爵士乐纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_jazz19_emblem.png"
+    },
+    {
+      "id": "DA_IonicSpark19_Emblem",
+      "name": "离子火花纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_ionicspark19_emblem.png"
+    },
+    {
+      "id": "TFT_Emblem_CHANGEME",
+      "name": "天才纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_prodigy19_emblem.png"
+    },
+    {
+      "id": "DA_Pentakill19_Emblem",
+      "name": "五杀乐队纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_pentakill_emblem.png"
+    },
+    {
+      "id": "DA_Mosher19_Emblem",
+      "name": "舞者纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_slayer19_emblem.png"
+    },
+    {
+      "id": "DA_Heartsteel19_Emblem",
+      "name": "心之钢纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_heartsteel19_emblem.png"
+    },
+    {
+      "id": "DA_Swiftstriker19_Emblem",
+      "name": "迅击鼓手纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_swiftstriker19_emblem.png"
+    },
+    {
+      "id": "DA_DemonVision19_Emblem",
+      "name": "摇滚恶魔纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_demonvision19_emblem.png"
+    },
+    {
+      "id": "DA_Hitmaker19_Emblem",
+      "name": "音乐制作人纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_hitmaker19_emblem.png"
+    },
+    {
+      "id": "DA_TrueDamage19_Emblem",
+      "name": "真实伤害纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_truedamage19_emblem.png"
+    },
+    {
+      "id": "DA_Frontman19_Emblem",
+      "name": "主唱纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_frontman19_emblem.png"
+    },
+    {
+      "id": "DA_Juggernaut19_Emblem",
+      "name": "主宰纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_juggernaut19_emblem.png"
+    },
+    {
+      "id": "DA_KDA19_Emblem",
+      "name": "K/DA纹章",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconitem/t_kda19_emblem.png"
+    },
+    {
+      "id": "DA_Bard19_UniqueItem",
+      "name": "巴德的旅者号角",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/champions/bard/bard19_uniqueitem/t_bard19_uniqueitemicon.png"
+    },
+    {
+      "id": "DA_Artifact_MogulsMail",
+      "name": "大亨之铠",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_mogulsmail/t_artifact_mogulsmail.png"
+    },
+    {
+      "id": "DA_Artifact_HellfireHatchet",
+      "name": "恶火小斧",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_hellfirehatchet/t_artifact_hellfirehatchet.png"
+    },
+    {
+      "id": "DA_Item_Artifact_TalismanOfAscension",
+      "name": "飞升护符",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_talismanofascension/t_artifact_talismanofascension.png"
+    },
+    {
+      "id": "DA_Artifact_LightshieldCrest",
+      "name": "光盾徽章",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_lightshieldcrest/t_artifact_lightshieldcrest.png"
+    },
+    {
+      "id": "DA_EvenshroudRadiant",
+      "name": "光明版薄暮法袍",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/evenshroud/t_evenshroud.png"
+    },
+    {
+      "id": "DA_ArchangelsStaffRadiant",
+      "name": "光明版大天使之杖",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/archangelsstaff/t_archangelsstaff.png"
+    },
+    {
+      "id": "DA_GuinsoosRagebladeRadiant",
+      "name": "光明版鬼索的狂暴之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/guinsoosrageblade/t_guinsoosrageblade.png"
+    },
+    {
+      "id": "DA_HextechGunbladeRadiant",
+      "name": "光明版海克斯科技枪刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/hextechgunblade/t_hextechgunblade.png"
+    },
+    {
+      "id": "DA_KrakensFury_Radiant",
+      "name": "光明版海妖之怒",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/krakensfury/t_krakensfury.png"
+    },
+    {
+      "id": "DA_RedBuffRadiant",
+      "name": "光明版红霸符",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/redbuff/t_redbuff.png"
+    },
+    {
+      "id": "DA_BrambleVestRadiant",
+      "name": "光明版棘刺背心",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bramblevest/t_bramblevest.png"
+    },
+    {
+      "id": "DA_SteadfastHeartRadiant",
+      "name": "光明版坚定之心",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/steadfastheart/t_steadfastheart.png"
+    },
+    {
+      "id": "DA_DragonsClawRadiant",
+      "name": "光明版巨龙之爪",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/dragonsclaw/t_dragonsclaw.png"
+    },
+    {
+      "id": "DA_GiantSlayer_Radiant",
+      "name": "光明版巨人杀手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/giantslayer/t_giantslayer.png"
+    },
+    {
+      "id": "DA_WarmogsArmorRadiant",
+      "name": "光明版狂徒铠甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/warmogsarmor/t_warmogsarmor.png"
+    },
+    {
+      "id": "DA_BlueBuffRadiant",
+      "name": "光明版蓝霸符",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bluebuff/t_bluebuff.png"
+    },
+    {
+      "id": "DA_IonicSparkRadiant",
+      "name": "光明版离子火花",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/ionicspark/t_ionicspark.png"
+    },
+    {
+      "id": "DA_CrownguardRadiant",
+      "name": "光明版冕卫",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/crownguard/t_crownguard.png"
+    },
+    {
+      "id": "DA_RabadonsDeathcap_Radiant",
+      "name": "光明版灭世者的死亡之帽",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/rabadonsdeathcap/t_rabadonsdeathcap.png"
+    },
+    {
+      "id": "DA_MorellonomiconRadiant",
+      "name": "光明版莫雷洛秘典",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/morellonomicon/t_morellonomicon.png"
+    },
+    {
+      "id": "DA_NashorsToothRadiant",
+      "name": "光明版纳什之牙",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/nashorstooth/t_nashorstooth.png"
+    },
+    {
+      "id": "DA_StrikersFlailRadiant",
+      "name": "光明版强袭者的链枷",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/strikersflail/t_strikersflail.png"
+    },
+    {
+      "id": "DA_ThiefsGlovesRadiant",
+      "name": "光明版窃贼手套",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/thiefsgloves/t_thiefsgloves.png"
+    },
+    {
+      "id": "DA_SunfireCape_Radiant",
+      "name": "光明版日炎斗篷",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/sunfirecape/t_sunfirecape.png"
+    },
+    {
+      "id": "DA_ProtectorsVowRadiant",
+      "name": "光明版圣盾使的誓约",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/protectorsvow/t_protectorsvow.png"
+    },
+    {
+      "id": "DA_GargoyleStoneplate_Radiant",
+      "name": "光明版石像鬼石板甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/gargoylestoneplate/t_gargoylestoneplate.png"
+    },
+    {
+      "id": "DA_AdaptiveHelm_Radiant",
+      "name": "光明版适应性头盔",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/adaptivehelm/t_adaptivehelm.png"
+    },
+    {
+      "id": "DA_QuicksilverRadiant",
+      "name": "光明版水银",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/quicksilver/t_quicksilver.png"
+    },
+    {
+      "id": "DA_SpearOfShojinRadiant",
+      "name": "光明版朔极之矛",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/spearofshojin/t_spearofshojin.png"
+    },
+    {
+      "id": "DA_SteraksGageRadiant",
+      "name": "光明版斯特拉克的挑战护手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/steraksgage/t_steraksgage.png"
+    },
+    {
+      "id": "DA_DeathbladeRadiant",
+      "name": "光明版死亡之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/deathblade/t_deathblade.png"
+    },
+    {
+      "id": "DA_TitansResolve_Radiant",
+      "name": "光明版泰坦的坚决",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/titansresolve/t_titansresolve.png"
+    },
+    {
+      "id": "DA_InfinityEdgeRadiant",
+      "name": "光明版无尽之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/infinityedge/t_infinityedge.png"
+    },
+    {
+      "id": "DA_VoidStaffRadiant",
+      "name": "光明版虚空之杖",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/voidstaff/t_voidstaff.png"
+    },
+    {
+      "id": "DA_EdgeOfNightRadiant",
+      "name": "光明版夜之锋刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/edgeofnight/t_edgeofnight.png"
+    },
+    {
+      "id": "DA_BloodthirsterRadiant",
+      "name": "光明版饮血剑",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/bloodthirster/t_bloodthirster.png"
+    },
+    {
+      "id": "DA_SpiritVisage_Radiant",
+      "name": "光明版振奋盔甲",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/spiritvisage/t_spiritvisage.png"
+    },
+    {
+      "id": "DA_HandOfJusticeRadiant",
+      "name": "光明版正义之手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/handofjustice/t_handofjustice.png"
+    },
+    {
+      "id": "DA_JeweledGauntletRadiant",
+      "name": "光明版珠光护手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/jeweledgauntlet/t_jeweledgauntlet.png"
+    },
+    {
+      "id": "DA_LastWhisperRadiant",
+      "name": "光明版最后的轻语",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/lastwhisper/t_lastwhisper.png"
+    },
+    {
+      "id": "DA_Artifact_AegisOfDusk",
+      "name": "黄昏圣盾",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_aegisofdusk/t_artifact_aegisofdusk.png"
+    },
+    {
+      "id": "DA_ZekesHerald",
+      "name": "基克的先驱",
+      "iconSource": "tft/plugins/gamefeatures/augment_shared/content/supportartifactaugments/zekesheraldaugment/t_zekes_herald.png"
+    },
+    {
+      "id": "DA_Artifact_RapidFireCannon",
+      "name": "疾射火炮",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_rapidfirecannon/t_artifact_rapidfirecannon.png"
+    },
+    {
+      "id": "DA_Artifact_GoldCollector",
+      "name": "金币收集者",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_goldcollector/t_artifact_goldcollector.png"
+    },
+    {
+      "id": "DA_TacticiansCrown",
+      "name": "金铲铲冠冕",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/tacticianscrown/t_tacticianscrown.png"
+    },
+    {
+      "id": "DA_TacticiansCape",
+      "name": "金锅铲冠冕",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/tacticianscape/t_tacticianscape.png"
+    },
+    {
+      "id": "DA_TacticiansShield",
+      "name": "金锅锅冠冕",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/tacticiansshield/t_tacticiansshield.png"
+    },
+    {
+      "id": "DA_Artifact_ForbiddenIdol",
+      "name": "禁忌雕像",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_forbiddenidol/t_artifact_forbiddenidol.png"
+    },
+    {
+      "id": "DA_Artifact_TitanicHydra",
+      "name": "巨型九头蛇",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_titanichydra/t_artifact_titanichydra.png"
+    },
+    {
+      "id": "DA_Artifact_BlightingJewel",
+      "name": "枯萎珠宝",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_blightingjewel/t_artifact_blightingjewel.png"
+    },
+    {
+      "id": "DA_RanduinsOmen",
+      "name": "兰顿之兆",
+      "iconSource": "tft/plugins/gamefeatures/augment_shared/content/supportartifactaugments/randuinsomenaugment/t_randuinsomen.png"
+    },
+    {
+      "id": "DA_Artifact_Dawncore",
+      "name": "黎明核心",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_dawncore/t_artifact_dawncore.png"
+    },
+    {
+      "id": "DA_Artifact_AegisOfDawn",
+      "name": "黎明圣盾",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_aegisofdawn/t_artifact_aegisofdawn.png"
+    },
+    {
+      "id": "DA_Artifact_Mittens",
+      "name": "连指手套",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_mittens/t_artifact_mittens.png"
+    },
+    {
+      "id": "DA_Artifact_LudensTempest",
+      "name": "卢登的激荡",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_ludenstempest/t_artifact_ludenstempest.png"
+    },
+    {
+      "id": "DA_Artifact_CappaJuice",
+      "name": "帽子饮品",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_cappajuice/t_item_artifact_cappajuice.png"
+    },
+    {
+      "id": "DA_Artifact_SilvermereDawn",
+      "name": "密银黎明",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_silvermeredawn/t_artifact_silvermeredawn.png"
+    },
+    {
+      "id": "DA_Artifact_Manazane",
+      "name": "魔蕴",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_manazane/t_artifact_manazane.png"
+    },
+    {
+      "id": "DA_Artifact_NavoriFlickerblade",
+      "name": "纳沃利烁刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_navoriflickerblade/t_artifact_navoriflickerblade.png"
+    },
+    {
+      "id": "DA_ChaliceOfPower",
+      "name": "能量圣杯",
+      "iconSource": "tft/plugins/gamefeatures/augment_shared/content/supportartifactaugments/chaliceofpoweraugment/t_chaliceofpower.png"
+    },
+    {
+      "id": "DA_Artifact_InfinityForce",
+      "name": "三相之力",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_infinityforce/t_artifact_infinityforce.png"
+    },
+    {
+      "id": "DA_Artifact_HorizonFocus",
+      "name": "视界专注",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_horizonfocus/t_artifact_horizonfocus.png"
+    },
+    {
+      "id": "DA_Artifact_StatikkShiv",
+      "name": "斯塔缇克电刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_statikkshiv/t_artifact_statikkshiv.png"
+    },
+    {
+      "id": "DA_Artifact_DeathsDefiance",
+      "name": "死亡蔑视",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_deathsdefiance/t_artifact_deathsdefiance.png"
+    },
+    {
+      "id": "DA_Artifact_Hullcrusher",
+      "name": "碎舰者",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_hullcrusher/t_artifact_hullcrusher.png"
+    },
+    {
+      "id": "DA_Artifact_SeekersArmguard",
+      "name": "探索者的护臂",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_seekersarmguard/t_artifact_seekersarmguard.png"
+    },
+    {
+      "id": "DA_Heavenscale19_HeavenlyPrayer",
+      "name": "天祈绘卷",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/heavenscale/trait/items/heavenscale19_heavenlyprayer/t_guofeng19_heavenlyscroll_itemicon.png"
+    },
+    {
+      "id": "DA_Artifact_GamblersBlade",
+      "name": "投机者之刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_gamblersblade/t_artifact_gamblersblade.png"
+    },
+    {
+      "id": "DA_Artifact_TheIndomitable",
+      "name": "顽强不屈",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_theindomitable/t_artifact_theindomitable.png"
+    },
+    {
+      "id": "DA_Artifact_LichBane",
+      "name": "巫妖之祸",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_lichbane/t_artifact_lichbane.png"
+    },
+    {
+      "id": "DA_Artifact_VoidGauntlet",
+      "name": "虚空护手",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_voidgauntlet/t_artifact_voidgauntlet.png"
+    },
+    {
+      "id": "DA_Heavenscale19_DangerousItem",
+      "name": "异兽绘卷",
+      "iconSource": "tft/plugins/gamefeatures/set_19/content/traits/heavenscale/trait/items/dangerousitem/t_guofeng19_beastscroll_itemicon.png"
+    },
+    {
+      "id": "DA_Artifact_EternalPact",
+      "name": "永恒契约",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_eternalpact/t_artifact_eternalpact.png"
+    },
+    {
+      "id": "DA_Artifact_Fishbones",
+      "name": "鱼骨头",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_fishbones/t_artifact_fishbones.png"
+    },
+    {
+      "id": "DA_Artifact_WitsEnd",
+      "name": "智慧末刃",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_witsend/t_artifact_witsend.png"
+    },
+    {
+      "id": "DA_Artifact_ZhonyasParadox",
+      "name": "中娅悖论",
+      "iconSource": "tft/plugins/gamefeatures/item_shared/content/item/artifact_zhonyasparadox/t_artifact_zhonyasparadox.png"
+    },
+    {
+      "id": "DA_ZZRotPortal",
+      "name": "兹若特传送门",
+      "iconSource": "tft/plugins/gamefeatures/augment_shared/content/supportartifactaugments/zzrotaugment/t_zzrotportal.png"
+    }
+  ],
+  "traitIcons": {
+    "DA_Arcanist19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/t_arcanist19.png",
+    "DA_Renegade19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_renegade.png",
+    "DA_Hitmaker19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hitmaker.png",
+    "DA_Bodyguard19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_bodyguard.png",
+    "DA_Frontman19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_frontman.png",
+    "DA_Choreographer19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_choreographer.png",
+    "DA_DemonVision19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_rock.png",
+    "DA_EDM19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_edm.png",
+    "DA_Encore19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_encore.png",
+    "DA_Juggernaut19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_juggernaut.png",
+    "DA_GlitterBomb19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hyperpop.png",
+    "DA_Heartsteel19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_heartsteel.png",
+    "DA_Heavenscale19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_heavenscale.png",
+    "DA_Illbeats19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_illbeats.png",
+    "DA_IonicSpark19": "tft/plugins/gamefeatures/ui_shared/content/textures/icons/set19/t_traiticon_19_ionicspark.png",
+    "DA_KDA19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_kda.png",
+    "DA_Manager19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_manager.png",
+    "DA_Mosher19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_slayer.png",
+    "DA_OceanSong19": "tft/plugins/gamefeatures/ui_shared/content/textures/icons/set19/t_traiticon_19_beachpop.png",
+    "DA_Pentakill19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_pentakill.png",
+    "DA_Prodigy19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_prodigy.png",
+    "DA_Swiftstriker19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_swiftstriker.png",
+    "DA_Trickshot19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_trickshot.png",
+    "DA_TrueDamage19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_truedamage.png",
+    "DA_Virtuosos19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_virtuoso.png",
+    "DA_Jazz19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_jazz.png",
+    "DA_TwistedFate19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/twisted_fate/uniquetrait/t_traiticon_19_tango.png",
+    "DA_Garen19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/garen/uniquetrait/t_traiticon_19_synthwave.png",
+    "DA_Amumu19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/amumu/uniquetrait/t_amumu19_uniquetrait_icon.png",
+    "DA_Nunu19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_disco.png",
+    "DA_Gwen19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_melodicheart.png",
+    "DA_Rell19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_synchmancer.png",
+    "DA_RnB19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_rnb.png",
+    "DA_Zeri19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/zeri/uniquetrait/t_traiticon_19_goth.png",
+    "DA_DrMundo19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/drmundo/uniquetrait/textures/t_traiticon_19_recordmogul.png",
+    "DA_Alistar19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_country.png",
+    "DA_Teemo19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_hypeman.png",
+    "DA_Seraphine19_IndieTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_indie.png",
+    "DA_Seraphine19_RisingStarTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_risingstar.png",
+    "DA_Seraphine19_SuperstarTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_superstar.png",
+    "DA_Malzahar19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_composer.png",
+    "DA_Sona19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_producer.png",
+    "DA_Collab19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_collab.png",
+    "DA_Janna19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_windblessed.png",
+    "DA_MissFortune19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/missfortune/uniquetrait/t_missfortune19_uniquetrait_icon.png",
+    "DA_Nidalee19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_mariachi.png",
+    "DA_BaronNashor19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_onemonsterband.png",
+    "DA_Akali_TrueDamage19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_freestyle.png",
+    "DA_MysticInstrument19": "tft/plugins/gamefeatures/set_19/content/traits/_traiticons/iconmask/t_traiticon_19_composer.png",
+    "DA_Rakan19_UniqueTrait": "tft/plugins/gamefeatures/set_19/content/champions/rakan/uniquetrait/t_rakan19_uniquetrait_icon.png"
+  }
+}
