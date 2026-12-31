@@ -7,7 +7,7 @@
  *   - Android SDK 的 platform android.jar（默认 android-sdk/platforms/android-35/android.jar）
  *     与 build-tools（默认 android-sdk/build-tools/35.0.1），可用 ANDROID_SDK_DIR 指定 SDK 根目录
  *
- * 输出：dist/yishi-tft-android-v1.0.1.apk（已 zipalign + apksigner v2/v3 签名）
+ * 输出：dist/yishi-tft-android-v<package.json version>.apk（已 zipalign + apksigner v2/v3 签名）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,8 +20,8 @@ const ANDROID = path.join(ROOT, 'android');
 const BUILD = path.join(ANDROID, 'build');
 const SDK = process.env.ANDROID_SDK_DIR || path.join(ROOT, 'android-sdk');
 const DIST = path.join(ROOT, 'dist');
-const VERSION_NAME = '1.0.2';
-const VERSION_CODE = 3;
+const VERSION_NAME = '1.0.3';
+const VERSION_CODE = 4;
 const MIN_SDK = 24;
 const TARGET_SDK = 34;
 const PACKAGE = 'com.yishi.tft';

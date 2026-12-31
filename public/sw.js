@@ -1,5 +1,5 @@
-﻿/* 弈势 Service Worker：离线应用壳、静态资源缓存与 API 快照兜底。 */
-const VERSION = '1.0.7';
+/* 弈势 Service Worker：离线应用壳、静态资源缓存与 API 快照兜底。 */
+const VERSION = '1.0.8';
 const SHELL_CACHE = `yishi-shell-${VERSION}`;
 const ASSET_CACHE = `yishi-assets-${VERSION}`;
 const API_CACHE = `yishi-api-${VERSION}`;
@@ -23,9 +23,17 @@ const SHELL = [
   '/icons/icon-maskable-512.png',
 ];
 
+function timeoutSignal(ms) {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(ms);
+  // 旧版 WebView / Chrome（<103）没有 AbortSignal.timeout：必须降级，否则会抛 TypeError 导致预缓存永远失败
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 async function cacheWithTimeout(cache, url, timeoutMs = 9000) {
   try {
-    const res = await fetch(new Request(url, { cache: 'reload' }), { signal: AbortSignal.timeout(timeoutMs) });
+    const res = await fetch(new Request(url, { cache: 'reload' }), { signal: timeoutSignal(timeoutMs) });
     if (res && res.ok) {
       await cache.put(url, res);
       return true;

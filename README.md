@@ -8,12 +8,12 @@
 **GitHub 共同仓库**：<https://github.com/566636665/yishi-tft-live>  
 共同维护：[566636665（黄智远）](https://github.com/566636665) 与 [gt33a](https://github.com/gt33a)，两人均具有仓库写权限；共同作者与许可声明见 [AUTHORS.md](AUTHORS.md)。
 
-> **当前 v1.0.2（versionCode 3）**：新增「我的 → 检查更新」（读取 GitHub Releases、比较版本并展示更新说明与 APK 下载链接）；Android 页面改由应用内 **127.0.0.1 回环 HTTP 服务**提供，启动异常会有原生提示与重试；PWA 修复了关键壳预缓存不完整导致手机进入时只看到无样式空白页的问题。  
-> v1.0.1 是安全重发版本：v1.0.0 的测试签名密钥与口令已作废（旧 1.0.0 请卸载后重装）；当前版本继续使用 4096 位私有密钥（证书 `2aa95d86…ad3e9b`），**私钥与口令不在仓库/zip 中**。v1.0.1 可直接覆盖升级到 v1.0.2。
+> **当前 v1.0.3（versionCode 4）**：新增「我的 → 检查更新」（读取 GitHub Releases、比较版本并展示更新说明与 APK 下载链接）；Android 页面改由应用内 **127.0.0.1 回环 HTTP 服务**提供（**优先固定端口 47870**，占用时才回退随机端口；这样收藏/偏好/离线缓存可跨重启保留），启动异常会有原生提示与重试；PWA 修复了关键壳预缓存不完整导致手机进入时只看到无样式空白页的问题。  
+> v1.0.1 是安全重发版本：v1.0.0 的测试签名密钥与口令已作废（旧 1.0.0 请卸载后重装）；当前版本继续使用 4096 位私有密钥（证书 `2aa95d86…ad3e9b`），**私钥与口令不在仓库/zip 中**。v1.0.1 可覆盖安装到 v1.0.3，但**本地收藏/偏好不会迁移**（页面存储源从 `appassets.androidplatform.net` 改为 `127.0.0.1:47870`）；v1.0.2 的临时随机端口实现已被 v1.0.3 取代，请直接使用 v1.0.3。
 
 ## 直接安装 Android APK（无需电脑，推荐）
 
-**下载安装包：[GitHub Release v1.0.2 · yishi-tft-android-v1.0.2.apk](https://github.com/566636665/yishi-tft-live/releases/download/v1.0.2/yishi-tft-android-v1.0.2.apk)**（仓库内副本：[dist/yishi-tft-android-v1.0.2.apk](dist/yishi-tft-android-v1.0.2.apk)）  
+**下载安装包：[GitHub Release v1.0.3 · yishi-tft-android-v1.0.3.apk](https://github.com/566636665/yishi-tft-live/releases/download/v1.0.3/yishi-tft-android-v1.0.3.apk)**（仓库内副本：[dist/yishi-tft-android-v1.0.3.apk](dist/yishi-tft-android-v1.0.3.apk)）  
 `4.65 MB` · 包名 `com.yishi.tft` · Android 7.0+（建议 Android 9+ 且系统 WebView 保持更新）· 已签名（v2/v3）
 
 1. 把 APK 传到红米 K40（USB 文件传输、微信“文件传输助手”、网盘或局域网下载均可；本机服务运行时也可访问 `http://localhost:8787/download/yishi.apk`）。
@@ -22,7 +22,7 @@
 
 **它是独立运行的**：安装包内置全部页面、384 张图片素材和 12 个筛选范围的离线种子快照，**不依赖电脑、不依赖隧道、也不依赖任何弈势服务器**。实时数据由手机直接向 MetaTFT 聚合接口获取（经 Android 原生拦截器补齐 CORS），每 5 分钟自动同步；离线或上游异常时自动使用最近一次结果或内置种子。权限仅有 `INTERNET` 与 `ACCESS_NETWORK_STATE`，没有账号、广告或第三方统计 SDK。
 
-**v1.0.2 的 Android 适配**：应用内自带只监听 `127.0.0.1` 的静态资源服务，WebView 不再通过请求拦截提供 `index.html`/CSS/JS，避免系统 WebView 版本差异导致的“深色背景 + 未样式文本”空白页；启动 15 秒仍没有完成时会弹出原生诊断提示（更新系统 WebView / 重新加载 / 退出）。外部链接（更新下载与 Release 详情）交给系统浏览器打开。应用内「我的 → 检查更新」可查看最新 GitHub Release 并前往下载。
+**v1.0.3 的 Android 适配**：应用内自带只监听 `127.0.0.1` 的静态资源服务，WebView 不再通过请求拦截提供 `index.html`/CSS/JS，避免系统 WebView 版本差异导致的“深色背景 + 未样式文本”空白页；启动 15 秒仍没有完成时会弹出原生诊断提示（更新系统 WebView / 重新加载 / 退出）。外部链接（更新下载与 Release 详情）交给系统浏览器打开。应用内「我的 → 检查更新」可查看最新 GitHub Release 并前往下载。
 
 > 这是自签名安装包，未上架应用商店，因此需要“允许安装未知应用”。SHA-256、签名证书指纹与构建信息见 [dist/apk-info.json](dist/apk-info.json)。当前测试环境没有可用的真机/ADB 设备，APK 已通过构建、签名、manifest、内置 Web 数据链路（模拟 Android 拦截器）验证；首次真机安装仍建议你装好后实际走一遍。
 
@@ -86,7 +86,7 @@
 ### 手机应用形态（PWA）
 
 - `manifest.webmanifest`：`standalone` 全屏显示、`portrait-primary`、主题色、快捷方式（英雄榜 / 阵容 / 装备）、192/512 普通图标 + 512 蒙版图标、宽高比正确的 4 张安装预览截图。
-- `sw.js`（v1.0.7）：预缓存应用壳（14 个文件：HTML、CSS、单文件 `app.js`、字体、图标、manifest）；**`index.html`/`styles.css`/`app.js` 三个关键壳文件必须全部成功缓存才会激活新 Service Worker**（否则保留旧版本），壳不完整时导航会返回自带样式的“联网修复”离线页，而不会展示无样式空白页；游戏图片与已浏览页面按需缓存（本机 localhost 空闲 6 秒后会后台缓存全部 384 张图片）；`/api/bootstrap`、`/api/meta`、`/api/catalog`、`/api/unit-detail` 网络优先并缓存兜底；已安装后的回访导航秒开。
+- `sw.js`（v1.0.8）：预缓存应用壳（14 个文件：HTML、CSS、单文件 `app.js`、字体、图标、manifest）；**`index.html`/`styles.css`/`app.js` 三个关键壳文件必须全部成功缓存才会激活新 Service Worker**（否则保留旧版本），壳不完整时导航会返回自带样式的“联网修复”离线页，而不会展示无样式空白页；游戏图片与已浏览页面按需缓存（本机 localhost 空闲 6 秒后会后台缓存全部 384 张图片）；`/api/bootstrap`、`/api/meta`、`/api/catalog`、`/api/unit-detail` 网络优先并缓存兜底；已安装后的回访导航秒开。
 - 离线：断网刷新仍能显示应用壳、**最近一次访问的筛选快照**与离线提示；恢复网络后通过 `online` 事件自动校对更新。
 - 安全区：`viewport-fit=cover` 与 `env(safe-area-inset-*)` 适配挖孔屏、状态栏与底部手势条；触控目标 ≥ 36–44px；`-webkit-tap-highlight-color: transparent`、惯性滚动与 120Hz 友好的轻量动画。
 - **安装条件**：Chrome/Edge 等浏览器要求 **HTTPS 或 localhost** 才提供 PWA 安装与 Service Worker。局域网 `http://192.168.x.x` 可正常实时查看，但不会出现安装入口；公网 HTTPS 隧道或正式部署后即可安装。
@@ -95,7 +95,7 @@
 
 ### 方式 A：Android 独立 APK（首选，离线也可用）
 
-- 获取并安装 [dist/yishi-tft-android-v1.0.2.apk](dist/yishi-tft-android-v1.0.2.apk)（步骤见上方“直接安装 Android APK”）。无需电脑在线、无需开启隧道；数据由手机自己更新，应用内「我的 → 检查更新」可查看新版。
+- 获取并安装 [dist/yishi-tft-android-v1.0.3.apk](dist/yishi-tft-android-v1.0.3.apk)（步骤见上方“直接安装 Android APK”）。无需电脑在线、无需开启隧道；数据由手机自己更新，应用内「我的 → 检查更新」可查看新版。
 - 也可以把 APK 发给好友，对方同样独立使用。
 
 ### 方式 B：一键公网 HTTPS（PWA 安装）
@@ -170,9 +170,9 @@ pnpm run build:client
 
 | 项 | 值 |
 |---|---|
-| 安装包 | [`dist/yishi-tft-android-v1.0.2.apk`](dist/yishi-tft-android-v1.0.2.apk) |
-| 大小 / SHA-256 | 4.65 MB（4,876,317 字节） / `ec8f687bbfd645905b8914ea40f3a21ee786fea179efe6af877aabac273fa29c` |
-| 包名 / 版本 | `com.yishi.tft` · versionName `1.0.2` · versionCode `3` |
+| 安装包 | [`dist/yishi-tft-android-v1.0.3.apk`](dist/yishi-tft-android-v1.0.3.apk) |
+| 大小 / SHA-256 | 4.65 MB（4,876,318 字节） / `d322865a40e806c9a7a9e830267973bd4156bc74dcddc68a68853814f7ce671b` |
+| 包名 / 版本 | `com.yishi.tft` · versionName `1.0.3` · versionCode `3` |
 | 兼容范围 | minSdk 24（Android 7.0），targetSdk 34；compileSdk 35。红米 K40（Android 12/13 或升级 HyperOS）推荐 |
 | 入口 Activity | `com.yishi.tft.MainActivity`（竖屏、深色状态栏/导航栏、单任务） |
 | 权限 | 仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`usesCleartextTraffic=false`，`networkSecurityConfig` 仅为本机回环 `127.0.0.1`/`localhost` 放行明文；不申请存储/定位/相机等权限 |
@@ -181,7 +181,7 @@ pnpm run build:client
 
 **为什么这个 APK 可以脱离电脑**
 
-- `android/assets/www/` 内置完整页面（`index.html`、`styles.css`、`apk.js`、384 张 WebP、字体和图标），**主要由 `LocalAssetServer`（只绑定 `127.0.0.1` 的随机端口回环 HTTP 服务）本地提供**；`https://appassets.androidplatform.net/` 虚拟源拦截仅保留作兼容回退。
+- `android/assets/www/` 内置完整页面（`index.html`、`styles.css`、`apk.js`、384 张 WebP、字体和图标），**主要由 `LocalAssetServer`（只绑定 `127.0.0.1`、优先固定端口 47870 的回环 HTTP 服务）本地提供**；`https://appassets.androidplatform.net/` 虚拟源拦截仅保留作兼容回退。
 - **启动看门狗**：`MainActivity` 在加载后 15 秒（以及页面加载完成后 6 秒）检查 `window.__YISHI_BOOTED__` 或已渲染的错误卡片；如果系统 WebView 未能正常显示（白屏/未加载样式），弹出原生提示（更新 Android System WebView / 重新加载 / 退出），不再让用户只看到深色空白页。
 - **外部链接**：更新下载与 Release 详情等 `http(s)` 外链交给系统浏览器打开；本机回环页面仍在 WebView 内。设置 `setSupportMultipleWindows(false)` 以便 `target=_blank` 也走外链拦截。
 - `android/assets/apk-data/` 内置 `catalog.json` 与 12 个 `days × rank` 种子快照。
@@ -215,11 +215,11 @@ pnpm run test:apk-web
 # 期望：APK Web 包验证全部通过：8 项 ✓
 ```
 
-**签名与升级（v1.0.2 更新与 v1.0.1 安全重发说明）**
+**签名与升级（v1.0.3 更新与 v1.0.1 安全重发说明）**
 
 - v1.0.0 的签名密钥与口令曾误入公开仓库，现已**全部作废并从公开内容中移除**；v1.0.1 使用新生成的 4096 位 RSA 私有密钥重新签名，证书指纹 `2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b`，旧 Release 与旧 tag 已删除。公开仓库与发布 zip 只包含证书指纹，不包含私钥、口令或含口令的日志。
 - 发布私钥由维护者私有保管（不在本仓库/zip 中）；相同包名 + 同一私钥才能覆盖升级。若想从源码重打包出可覆盖升级的当前版本，需要使用同一私钥（通过 `YISHI_KEYSTORE_PATH`/`YISHI_KEYSTORE_PASS` 或 `.secrets/` 提供）。`*.jks`、`.secrets/`、`tests/output/` 已在 `.gitignore` 中排除。
-- **v1.0.2 与 v1.0.1 使用同一把新私钥**：从 v1.0.1 可直接覆盖安装为 v1.0.2（versionCode 3），收藏/偏好会保留。v1.0.0 属于已作废的旧证书，需先卸载；**不要安装或信任旧 1.0.0**。
+- **v1.0.3 与 v1.0.1 使用同一把新私钥**：从 v1.0.1 可直接覆盖安装为 v1.0.3（versionCode 4），无需先卸载，但**本地收藏/偏好/缓存不会迁移**（WebView 存储源不同）；v1.0.3 起固定端口 47870 以保证后续版本的本地状态持久。v1.0.0 属于已作废的旧证书，需先卸载；**不要安装或信任旧 1.0.0**。
 - 安装包内目录是 **Set 19（19.2b）** 打包时的快照；游戏更新新赛季后需要重跑目录/素材/快照构建再执行 `build:apk`。
 
 更多 Android 实现、拦截器白名单、故障排查见 [`android/README.md`](android/README.md)。
@@ -370,12 +370,12 @@ tft-live/
 ├─ android/
 │  ├─ AndroidManifest.xml / res/（主题、颜色、mipmap 图标）
 │  ├─ src/com/yishi/tft/MainActivity.java（WebView 壳 + 回环资源加载 + 看门狗 + 外链 + 只读上游拦截器）
-│  ├─ src/com/yishi/tft/LocalAssetServer.java（127.0.0.1 随机端口回环 HTTP 资源服务）
+│  ├─ src/com/yishi/tft/LocalAssetServer.java（127.0.0.1 固定端口 47870 回环 HTTP 资源服务）
 │  ├─ res/xml/network_security_config.xml（仅回环允许明文，其余强制 HTTPS）
 │  ├─ apk-src/api.js（APK 本地数据层：种子 + 手机直连 + 同口径归一化）
 │  └─ assets/（构建生成，不随仓库提交：www 页面 + apk-data 目录与 12 个种子）
 ├─ dist/
-│  ├─ yishi-tft-android-v1.0.2.apk（可直接安装 / 侧载）
+│  ├─ yishi-tft-android-v1.0.3.apk（可直接安装 / 侧载）
 │  ├─ apk-info.json / .apk.sha256
 ├─ android-sdk/（本机构建工具，未随压缩包分发）
 ├─ tests/

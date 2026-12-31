@@ -20,7 +20,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 仅供本应用 WebView 使用的回环 HTTP 服务（127.0.0.1，随机端口）。
+ * 仅供本应用 WebView 使用的回环 HTTP 服务（127.0.0.1，优先固定端口 47870，被占用时才用临时端口）。
  *
  * 为什么需要它：早期版本通过 shouldInterceptRequest 提供所有本地资源，在部分系统 WebView /
  * 特定网络环境下可能出现主文档或样式脚本没有完整拦截，表现为「只有深色背景和极小未样式文本」。
@@ -34,6 +34,9 @@ public final class LocalAssetServer {
     private static final String TAG = "YishiAssetServer";
     private static final int MAX_CONNECTIONS_BACKLOG = 64;
     private static final int IO_THREADS = 4;
+    // 固定优先端口：WebView 的 localStorage 按“协议+主机+端口”隔离，若每次启动都换随机端口，
+    // 收藏/对比/偏好与离线缓存会在重启后丢失。优先复用同一端口；仅当被其他进程占用时才回退随机端口。
+    private static final int PREFERRED_PORT = 47870;
     private static final String CSP =
             "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
             "script-src 'self'; connect-src 'self' https://api-hc.metatft.com https://api-hc2.metatft.com https://api.metatft.com https://api.github.com; " +
@@ -53,7 +56,18 @@ public final class LocalAssetServer {
         if (running && port > 0) return port;
         ServerSocket socket = new ServerSocket();
         socket.setReuseAddress(true);
-        socket.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), MAX_CONNECTIONS_BACKLOG);
+        try {
+            socket.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), PREFERRED_PORT), MAX_CONNECTIONS_BACKLOG);
+        } catch (IOException busy) {
+            Log.w(TAG, "preferred port " + PREFERRED_PORT + " busy; falling back to an ephemeral port");
+            try {
+                socket.close();
+            } catch (IOException ignored) {
+            }
+            socket = new ServerSocket();
+            socket.setReuseAddress(true);
+            socket.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), 0), MAX_CONNECTIONS_BACKLOG);
+        }
         serverSocket = socket;
         port = socket.getLocalPort();
         running = true;
