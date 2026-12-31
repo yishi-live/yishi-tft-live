@@ -124,6 +124,25 @@ async function main() {
   await ctx.route(/^https:\/\/api-hc\.metatft\.com\//, proxy);
   await ctx.route(/^https:\/\/api-hc2\.metatft\.com\//, proxy);
   await ctx.route(/^https:\/\/api\.metatft\.com\//, proxy);
+  let githubUpdateCalls = 0;
+  await ctx.route('https://api.github.com/repos/566636665/yishi-tft-live/releases/latest', async (route) => {
+    githubUpdateCalls += 1;
+    const mockRelease = {
+      tag_name: 'v9.9.9',
+      name: '弈势 v9.9.9（E2E 模拟）',
+      body: '## 更新内容\n- 新增检查更新\n- 提升 Android 启动稳定性\n\n完整说明见 Release 页面。',
+      html_url: 'https://github.com/566636665/yishi-tft-live/releases/tag/v9.9.9',
+      published_at: '2027-01-01T00:00:00Z',
+      assets: [
+        {
+          name: 'yishi-tft-android-v9.9.9.apk',
+          size: 5242880,
+          browser_download_url: 'https://github.com/566636665/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk',
+        },
+      ],
+    };
+    await route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(mockRelease) });
+  });
 
   const page = await ctx.newPage();
   // 种子可能刚刚被生产服务刷新而仍处于 5 分钟新鲜期内；测试里把两个目标范围的种子时间调旧，
@@ -152,6 +171,7 @@ async function main() {
   await page.waitForSelector('.hero-panel', { timeout: 15000 });
   const bootMs = Date.now() - t0;
   assert.equal(await page.evaluate(() => window.__YISHI_LOCAL_MODE__), true);
+  assert.equal(await page.evaluate(() => window.__YISHI_BOOTED__), true);
   assert.equal(await page.locator('.hero-copy h1').innerText().then((t) => /把版本/.test(t)), true);
   assert.ok((await page.locator('.quick-tile').count()) === 3);
   assert.equal(await page.evaluate(() => navigator.serviceWorker === undefined || !navigator.serviceWorker.controller), true);
@@ -224,6 +244,18 @@ async function main() {
   await page.evaluate(() => (location.hash = '#/me'));
   await page.waitForSelector('.profile-card', { timeout: 15000 });
   assert.match(await page.locator('.profile-info').innerText(), /已作为应用运行/);
+  // 新增的“检查更新”项目：通过真实 GitHub API 形状的 mock 验证新版本提示与下载链接
+  assert.equal(await page.locator('[data-me-update]').count(), 1);
+  await page.locator('[data-me-update]').click();
+  await page.waitForSelector('.update-sheet .update-state.is-new', { timeout: 12000 });
+  const updateText = await page.locator('.update-sheet .sheet-body').innerText();
+  assert.match(updateText, /发现新版本/);
+  assert.match(updateText, /v9\.9\.9/);
+  assert.match(updateText, /下载新版本 v9\.9\.9/);
+  assert.equal(await page.locator('.update-sheet a.btn-primary').getAttribute('href'), 'https://github.com/566636665/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk');
+  assert.equal(githubUpdateCalls, 1);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
   await page.locator('[data-me-share]').click();
   await page.waitForSelector('.apk-share-card', { timeout: 8000 });
   assert.equal(await page.locator('.apk-share-card').count(), 1);
@@ -234,6 +266,7 @@ async function main() {
   assert.match(await page.locator('.toast').innerText(), /已经在应用模式/);
   await sleep(400);
   ok('安装版“我的”：显示应用运行模式，分享抽屉为 APK 专属说明，不出现无效二维码');
+  ok(`新增“检查更新”：点击后请求 GitHub Releases，展示新版本 v9.9.9、更新说明与 APK 下载链接（调用 ${githubUpdateCalls} 次）`);
 
   assert.deepEqual(pageErrors, [], `页面异常：${pageErrors.join(' | ')}`);
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|simulated offline upstream|503/.test(e));

@@ -8,6 +8,7 @@ import { build } from 'esbuild';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const entry = path.join(ROOT, 'public', 'js', 'main.js');
 const outfile = path.join(ROOT, 'public', 'app.js');
+const version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
 
 const result = await build({
   entryPoints: [entry],
@@ -18,6 +19,7 @@ const result = await build({
   minify: true,
   legalComments: 'none',
   charset: 'utf8',
+  define: { __YISHI_VERSION__: JSON.stringify(version) },
   logLevel: 'info',
   metafile: true,
 });

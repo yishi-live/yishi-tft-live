@@ -5,6 +5,58 @@ import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyStat
 import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.js';
 import { fetchNetwork } from '../api.js';
 
+const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.0.2';
+const UPDATE_REPO = '566636665/yishi-tft-live';
+const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
+const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
+
+function parseVersion(value) {
+  return String(value || '0')
+    .trim()
+    .replace(/^v/i, '')
+    .split(/[.\-+]/)
+    .map((part) => parseInt(part, 10) || 0);
+}
+
+function isNewerVersion(latest, current) {
+  const a = parseVersion(latest);
+  const b = parseVersion(current);
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
+function safeUpdateUrl(url) {
+  const value = String(url || '');
+  return /^https:\/\/github\.com\//.test(value) ? value : RELEASES_PAGE;
+}
+
+function briefReleaseNotes(text) {
+  return String(text || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[#>*_`\[\]()!-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 420);
+}
+
+function updateCardHtml() {
+  return `
+  <section class="me-card update-card" aria-labelledby="update-heading">
+    <div class="me-card-head">
+      <div><div class="eyebrow">APP UPDATE</div><h2 id="update-heading">应用更新</h2></div>
+      <span class="cat-tag">v${esc(APP_VERSION)}</span>
+    </div>
+    <button class="setting-row setting-button" type="button" data-me-update>
+      <span class="setting-ico">${icon('refresh', 18)}</span>
+      <span class="setting-text"><b>检查更新</b><small>从 GitHub Releases 检查最新版本并获取新 APK</small></span>
+      <span class="setting-value">检查 ${icon('chevronRight', 14)}</span>
+    </button>
+  </section>`;
+}
+
 function profileHtml() {
   const snapshot = state.snapshot;
   const favCount = state.favorites.units.length + state.favorites.comps.length;
@@ -157,7 +209,7 @@ function aboutCardHtml() {
       <button class="btn btn-ghost-danger btn-sm" type="button" data-me-clear>${icon('trash', 15)} 清除本地数据</button>
     </div>
     <p class="about-disclaimer">弈势是独立开发的第三方数据工具，与 Riot Games、MetaTFT 无隶属或背书关系。云顶之弈及相关素材版权归 Riot Games 所有。统计结果受样本、段位与时间范围影响，仅供上分参考。</p>
-        <p class="about-version">弈势 v1.0.1 · PWA · 为手机而作</p>
+        <p class="about-version">弈势 v${esc(APP_VERSION)} · PWA · 为手机而作</p>
   </section>`;
 }
 
@@ -180,6 +232,7 @@ export function renderMe() {
       <div id="me-favorites-list">${favoriteListHtml()}</div>
     </section>
     ${installCardHtml()}
+    ${updateCardHtml()}
     ${prefsCardHtml()}
     ${aboutCardHtml()}
   </div>`;
@@ -262,7 +315,7 @@ async function openShareSheet() {
             <span class="apk-share-ico">${icon('download', 28)}</span>
             <div><h3>已经装在手机里了</h3><p>当前是独立 APK：页面、数据规则与 12 个范围的离线种子都内置在安装包中，不需要电脑，也不需要保持公网隧道。</p></div>
           </div>
-          <div class="apk-share-row"><span class="setting-ico">${icon('share', 18)}</span><div><b>把应用分享给好友</b><small>把安装包 <code>yishi-tft-android-v1.0.1.apk</code> 发给对方，允许“安装未知应用”后即可安装；数据会由对方的手机直接更新。</small></div></div>
+          <div class="apk-share-row"><span class="setting-ico">${icon('share', 18)}</span><div><b>把应用分享给好友</b><small>把安装包 APK 发给对方，允许“安装未知应用”后即可安装；在「我的 → 检查更新」可查看最新版；数据会由对方的手机直接更新。</small></div></div>
           <div class="apk-share-row"><span class="setting-ico">${icon('bolt', 18)}</span><div><b>实时更新</b><small>打开应用后会自动从手机网络获取最新 MetaTFT 数据；离线或网络不稳时使用最近一次结果或内置种子。</small></div></div>
           <div class="apk-share-row"><span class="setting-ico">${icon('share', 18)}</span><div><b>分享单页数据</b><small>在英雄、阵容详情底部点「分享」，即可复制当前数据文案发给好友。</small></div></div>
         </div>`,
@@ -335,6 +388,91 @@ async function openShareSheet() {
   };
 }
 
+async function openUpdateSheet() {
+  openSheet({
+    title: '检查更新',
+    subtitle: `GitHub Releases · ${UPDATE_REPO}`,
+    className: 'update-sheet',
+    html: `<div class="share-loading"><span class="spinner"></span>正在检查最新版本…</div>`,
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  let release = null;
+  let failure = '';
+  try {
+    const res = await fetch(RELEASES_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      failure = res.status === 403 ? 'GitHub API 暂时限流，请稍后再试，或直接打开 Releases 页面查看。' : `GitHub 返回了 HTTP ${res.status}。`;
+    } else {
+      release = await res.json();
+    }
+  } catch (err) {
+    failure = err?.name === 'AbortError' ? '检查更新超时，请确认网络连接后重试。' : '无法连接 GitHub Releases，请检查网络后重试。';
+  } finally {
+    clearTimeout(timer);
+  }
+  const body = document.querySelector('#sheet-root .update-sheet .sheet-body');
+  if (!body) return;
+  const localMode = Boolean(window.__YISHI_LOCAL_MODE__);
+  const externalAttrs = localMode ? '' : ' target="_blank" rel="noopener noreferrer"';
+
+  if (!release) {
+    body.innerHTML = `
+      <div class="update-state is-error">
+        <span class="update-state-ico">${icon('wifiOff', 22)}</span>
+        <div><span class="cat-tag">CHECK FAILED</span><h3>暂时无法检查更新</h3><p>${esc(failure || '网络暂时不可用。')}</p></div>
+      </div>
+      <div class="update-actions">
+        <a class="btn btn-soft full-btn" href="${esc(RELEASES_PAGE)}"${externalAttrs}>${icon('external', 15)} 打开 GitHub Releases</a>
+      </div>
+      <p class="sheet-note">${icon('info', 13)} 检查更新只在你点击时访问 GitHub；不会上传任何设备信息。当前版本 v${esc(APP_VERSION)} 仍可正常使用。</p>`;
+    return;
+  }
+
+  const latestRaw = String(release.tag_name || '').replace(/^v/i, '');
+  const hasUpdate = latestRaw ? isNewerVersion(latestRaw, APP_VERSION) : false;
+  const assets = Array.isArray(release.assets) ? release.assets : [];
+  const apk = assets.find((a) => /^yishi-tft-android-v.*\.apk$/i.test(a.name || '')) || assets.find((a) => /\.apk$/i.test(a.name || ''));
+  const downloadUrl = safeUpdateUrl(apk?.browser_download_url || release.html_url);
+  const releaseUrl = safeUpdateUrl(release.html_url);
+  const notes = briefReleaseNotes(release.body);
+  const date = release.published_at ? new Date(release.published_at).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '';
+  const apkSize = apk && Number(apk.size) > 0 ? `${(Number(apk.size) / 1048576).toFixed(2)} MB` : '';
+
+  body.innerHTML = `
+    <div class="update-state ${hasUpdate ? 'is-new' : ''}">
+      <span class="update-state-ico">${icon(hasUpdate ? 'bolt' : 'check', 22)}</span>
+      <div>
+        <span class="cat-tag">${hasUpdate ? '发现新版本' : '当前已是最新'}</span>
+        <h3>v${esc(latestRaw || '—')}${hasUpdate ? ` <small>当前 v${esc(APP_VERSION)}</small>` : ''}</h3>
+        <p>${hasUpdate ? '新版本已发布到 GitHub Releases。' : `你正在使用最新的 v${esc(APP_VERSION)}。`}</p>
+      </div>
+    </div>
+    ${
+      hasUpdate && notes
+        ? `<div class="update-notes"><h4>更新内容</h4><p>${esc(notes)}${String(release.body || '').length > 420 ? '…' : ''}</p></div>`
+        : ''
+    }
+    <div class="update-meta">
+      ${apk ? `<span>APK ${esc(apkSize)}</span>` : `<span>Release 资产</span>`}
+      ${date ? `<span>${esc(date)}</span>` : ''}
+      <span>${localMode ? 'Android 安装版' : 'Web / PWA'}</span>
+    </div>
+    <div class="update-actions">
+      ${hasUpdate ? `<a class="btn btn-primary full-btn" href="${esc(downloadUrl)}"${externalAttrs}>${icon('download', 17)} 下载新版本 v${esc(latestRaw)}</a>` : ''}
+      <a class="btn btn-soft full-btn" href="${esc(releaseUrl)}"${externalAttrs}>${icon('external', 15)} 查看 Release 详情</a>
+    </div>
+    <p class="sheet-note">${icon('info', 13)} ${
+      localMode
+        ? 'APK 下载会交给系统浏览器打开；下载后在文件管理器中点开 APK 安装，覆盖安装会保留收藏与偏好。安装包不需要电脑或隧道。'
+        : '网页 / PWA 版本由电脑上的弈势服务提供；如需脱离电脑使用，请下载 Android APK。检查更新只会在你点击时访问 GitHub。'
+    }</p>`;
+}
+
 export function mountMe(root) {
   const favoritesList = root.querySelector('#me-favorites-list');
   root.querySelector('.favorites-card .mini-seg')?.addEventListener('click', (event) => {
@@ -402,6 +540,7 @@ export function mountMe(root) {
   });
   root.querySelectorAll('[data-me-install-guide]').forEach((btn) => btn.addEventListener('click', openInstallGuideSheet));
   root.querySelector('[data-me-share]')?.addEventListener('click', openShareSheet);
+  root.querySelector('[data-me-update]')?.addEventListener('click', openUpdateSheet);
 
   root.querySelector('[data-me-clear]')?.addEventListener('click', async () => {
     const ok = await confirmSheet({

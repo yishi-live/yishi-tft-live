@@ -170,11 +170,12 @@ function renderFatal(title, detail) {
         <h1>${esc(title)}</h1>
         <p>${esc(detail || '请确认网络连接后重试。')}</p>
         <div class="boot-error-actions">
-          <button class="btn btn-primary" type="button" onclick="location.reload()">${icon('refresh', 17)} 重新加载</button>
+          <button class="btn btn-primary" type="button" data-action="retry-boot">${icon('refresh', 17)} 重新加载</button>
         </div>
         <small>如果是在手机上访问，请确认服务器正在运行、手机与电脑在同一网络；或稍后再试。</small>
       </div>
     </div>`;
+  window.__YISHI_BOOTED__ = true;
 }
 
 function renderBlocking() {
@@ -455,6 +456,10 @@ function onDocumentClick(event) {
     case 'refresh':
       event.preventDefault();
       manualRefresh();
+      break;
+    case 'retry-boot':
+      event.preventDefault();
+      location.reload();
       break;
     case 'open-filter':
       event.preventDefault();
@@ -1027,10 +1032,12 @@ async function boot() {
   startPolling();
   registerServiceWorker();
   checkForUpdates();
+  window.__YISHI_BOOTED__ = true;
 }
 
 boot().catch((err) => {
   console.error('[boot]', err);
   booting = false;
   renderFatal('弈势启动时遇到问题', err?.message || '请刷新页面重试');
+  window.__YISHI_BOOTED__ = true;
 });

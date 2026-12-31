@@ -2,7 +2,7 @@
 
 - 日期：2026-12-31（Asia/Shanghai）
 - 环境：Windows 11 风格桌面环境；Microsoft Edge 无头（Playwright `chromium` 驱动）；Node v24.22.3（项目要求 ≥ 18.17）
-- 交付版本：弈势 v1.0.1 · PWA 壳缓存版本 `yishi-shell-1.0.6` · Android APK `com.yishi.tft` v1.0.1（versionCode 2，新私有密钥重签）
+- 交付版本：弈势 v1.0.2 · PWA 壳缓存版本 `yishi-shell-1.0.7` · Android APK `com.yishi.tft` v1.0.2（versionCode 3，新增“检查更新”与 Android 适配修复）
 - 数据版本：TFTSet19 · 19.2b（2026-12-31 21:39 +08:00 抓取）
 
 ## 1. 验收清单
@@ -15,9 +15,10 @@
 | 4 | 兼容多款手机 | 360×740、375×667、412×915、430×932、1366×900 下横向溢出检查均为 0；`docs/viewport-audit-summary.json` 与 e2e 多尺寸段 | ✅ |
 | 5 | 实时刷新与真实数据 | 真实 MetaTFT 19.2b 数据；TTL 5 分钟；调度器；SSE 推送实测（e2e 第 9 组）；手动刷新、过期降级与快照兜底 | ✅ |
 | 6 | 探索并实现其他有价值功能 | 英雄详情近 7 日均名走势、动量窗口、热门三件套；阵容雷达与详情；装备与羁绊榜；2–3 位英雄对比；收藏；全局搜索；筛选；分享二维码；离线缓存 | ✅ |
-| 7 | 质量与可访问性 | 11/11 单元测试；13/13 端到端断言组；APK Web 数据链路 7/7 组；axe-core WCAG 2.1 A/AA 12 个状态 0 违规；19 张交付截图走查 | ✅ |
+| 7 | 质量与可访问性 | 11/11 单元测试；13/13 端到端断言组；APK Web 数据链路 8/8 组；axe-core WCAG 2.1 A/AA 12 个状态 0 违规；19 张交付截图走查 | ✅ |
 | 8 | 可运行交付与文档 | `start.cmd` / `start-tunnel.cmd` / `start.sh` / Dockerfile；Node 服务；种子快照；README、数据方法论文档、本报告、截图；APK 构建脚本与 Android 技术文档 | ✅ |
-| 9 | Android APK 可直接安装 | `dist/yishi-tft-android-v1.0.1.apk`：aapt2 构建、apksigner v2/v3 校验通过、zipalign 通过、badging 正确；APK 内 Web 包模拟测试 7/7；**真机实装待用户验证（环境无设备）** | ✅（构建/静态/模拟通过；真机安装未执行，已披露） |
+| 9 | Android APK 可直接安装 | `dist/yishi-tft-android-v1.0.2.apk`：aapt2 构建、apksigner v2/v3 校验通过、zipalign 通过、badging 正确；APK 内 Web 包模拟测试 8/8；**真机实装待用户验证（环境无设备）** | ✅（构建/静态/模拟通过；真机安装未执行，已披露） |
+| 10 | 新增「检查更新」并修复手机空白页 | 我的 → 应用更新 → 检查更新：mock GitHub Releases（v9.9.9）展示新版本/说明/APK 链接，E2E 通过；Android 主加载改回环 HTTP + 15 秒看门狗原生提示；PWA SW 关键壳原子缓存 + 离线修复页；详见 2.5 与“视觉走查记录” | ✅（自动化/静态通过；真机待用户复测） |
 
 ## 2. 自动化测试结果
 
@@ -92,30 +93,31 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 
 ### 2.5 Android APK（独立安装包）
 
-**产物**：[`dist/yishi-tft-android-v1.0.1.apk`](../dist/yishi-tft-android-v1.0.1.apk)（安全重发版，替换误含旧测试密钥的 v1.0.0）
+**产物**：[`dist/yishi-tft-android-v1.0.2.apk`](../dist/yishi-tft-android-v1.0.2.apk)（当前版：新增“检查更新”与 Android 加载可靠性修复；包含 v1.0.1 安全重发后的新证书）
 
 | 项 | 结果 |
 |---|---|
-| 大小 / SHA-256 | 4,868,042 字节（4.64MB） / `04257661cc193f90bcdcda049947e8255925d533782f693e5b31199410174911` |
-| 包 / 版本 / min–target | `com.yishi.tft` · 1.0.1 (versionCode 2) · minSdk 24 / targetSdk 34 / compileSdk 35 |
+| 大小 / SHA-256 | 4,876,317 字节（4.65MB） / `ec8f687bbfd645905b8914ea40f3a21ee786fea179efe6af877aabac273fa29c` |
+| 包 / 版本 / min–target | `com.yishi.tft` · 1.0.2 (versionCode 3) · minSdk 24 / targetSdk 34 / compileSdk 35 |
 | 入口 / 标签 | `com.yishi.tft.MainActivity` · 弈势 · 竖屏 · exported=true |
-| 权限 / 明文流量 | INTERNET + ACCESS_NETWORK_STATE；`usesCleartextTraffic=false` |
+| 权限 / 明文流量 | INTERNET + ACCESS_NETWORK_STATE；`usesCleartextTraffic=false` + `networkSecurityConfig` 仅允许本机回环明文；本地资源由 `LocalAssetServer`（127.0.0.1 随机端口）提供 |
 | 签名 | APK Signature Scheme v2=true、v3=true；v1=false（minSdk 24 兼容）；1 个签名者 `CN=Yishi, OU=Mobile, O=Yishi...`；**4096 位 RSA 新密钥**，证书 SHA-256 `2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b`；私钥不在仓库/zip 中 |
-| 对齐 / 归档 | `zipalign -c -v 4` 通过；Python `zipfile.testzip()` 无损坏；426 个条目（未压缩 7.98MB） |
-| 内置内容 | `assets/www/{index.html,styles.css,apk.js,assets/*,icons/*}`、`assets/apk-data/catalog.json` + 12 种子、`classes.dex`（13,888 字节）、资源表与图标 |
+| 对齐 / 归档 | `zipalign -c -v 4` 通过；Python `zipfile.testzip()` 无损坏；427 个条目；新 `res/xml/network_security_config.xml`；`LocalAssetServer` 已编入 DEX |
+| 内置内容 | `assets/www/{index.html,styles.css,apk.js,assets/*,icons/*}`、`assets/apk-data/catalog.json` + 12 种子、`classes.dex`（25,600 字节，含 `LocalAssetServer`）、`res/xml/network_security_config.xml`、资源表与图标 |
 | 构建工具 | JDK 21（`javac -source 8 -target 8`） + Android SDK Platform 35 + Build-Tools 35.0.1（aapt2 / d8 / zipalign / apksigner）；无 Gradle/AndroidX |
 
-**APK 独立运行能力（`node tests/apk-web.e2e.mjs`，7/7 通过）**
+**APK 独立运行能力（`node tests/apk-web.e2e.mjs`，8/8 通过）**
 
-1. 离线种子首屏：约 **0.2 秒**内渲染（最近一次 212ms），`window.__YISHI_LOCAL_MODE__=true`，不注册 Service Worker。
+1. 离线种子首屏：约 **0.2 秒**内渲染（多次实测 200–270ms），`window.__YISHI_LOCAL_MODE__=true`，不注册 Service Worker。
 2. 后台直连刷新：真实转发 **9 次** MetaTFT 请求并广播 `yishi-local-updated`，页面无感更新（模拟 MainActivity 的 CORS 代理）。
 3. 筛选切换：7 天 × 钻石+ 立即读取种子、后台完成实时刷新并同步到页面。
 4. 英雄详情：三件套 + 近 7 日均名走势通过直连 `unit_detail_items` / `unit_trends` 渲染成功。
 5. 上游不可用（503）：继续展示种子快照；手动刷新给出失败提示，不崩溃/不白屏。
 6. Android 专属：我的页显示“已作为应用运行”；分享面板显示 APK 说明（不出无效二维码）。
-7. 全流程无页面异常、无阻断性控制台错误。
+7. **检查更新**：点击“我的 → 应用更新 → 检查更新”，mock GitHub Releases 返回 v9.9.9，UI 显示“发现新版本”、更新说明与 APK 下载链接，GitHub API 被调用 1 次。
+8. 全流程无页面异常、无阻断性控制台错误。
 
-**验证边界（必须如实说明）**：当前构建环境没有连接 Android 真机、也没有可用硬件加速的模拟器 / ADB，因此**没有在真机上执行 `adb install` 并点开应用**。已完成的是：APK 真实构建、v2/v3 签名校验、zipalign、aapt2 badging/xmltree 清单校验、zip 完整性、APK 资源结构检查，以及在桌面 Chromium 中模拟 Android 的本地资源拦截与 CORS 代理、实际跑通 APK 内置 Web 包和实时数据链路。这里的“模拟”只覆盖资源拦截与跨域代理语义，不等价于真机上的 WebSettings/布局、WebView 生命周期与 HTTPS 安全上下文；真机首次安装与运行需要用户在红米 K40 上确认，常见问题与检查清单见 `android/README.md` 第 6 节。
+**验证边界（必须如实说明）**：当前构建环境没有连接 Android 真机、也没有可用硬件加速的模拟器 / ADB，因此**没有在真机上执行 `adb install` 并点开应用**。已完成的是：APK 真实构建、v2/v3 签名校验、zipalign、aapt2 badging/xmltree 清单校验、zip 完整性、APK 资源与 DEX 结构检查，以及在桌面 Chromium 中用 Node HTTP 服务模拟 Android `LocalAssetServer` 的资源映射、用路由模拟 CORS 代理，实际跑通 APK 内置 Web 包与“检查更新”。这里的“模拟”不等价于真机上的 `LocalAssetServer`/WebSettings/布局、WebView 生命周期、看门狗、外链系统浏览器与 HTTPS 安全上下文；**用户反馈的手机入口空白页是否已彻底修复，需要用户安装 v1.0.2 后实测确认**（原因为 PWA 壳缓存不完整与 Android 请求拦截路径的两条线修复，详见“视觉走查记录”）。常见问题与检查清单见 `android/README.md` 第 6 节。
 
 **日志**：构建与 APK Web 测试日志写入本地 `tests/output/`（已 gitignore，不随仓库发布，因其含构建机路径与签名命令细节）；**机器可读信息**：[`dist/apk-info.json`](../dist/apk-info.json)（含 SHA-256、证书指纹、版本与 SDK 范围）。
 
@@ -140,18 +142,20 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 | 公网分享优先展示局域网 HTTP，无法直接安装 PWA | `/api/network` 读取正在运行的隧道地址；分享面板优先显示 HTTPS 地址与二维码，并隐藏不适用的 HTTP 警告 |
 | 羁绊效果文案去掉变量后残留「(2)%, %」等占位残片 | 过滤含孤立 `%` 的残句，只保留语义完整的效果句；无完整句的 2 个羁绊使用通用说明并引用档位表 |
 | 回访时本地缓存已上屏、但 `/api/bootstrap` 仍在高延迟隧道上等待时，点底部导航的 `hashchange` 被 `booting` 开关忽略，界面停在首页 | `booting` 期间只要目录与快照已在内存，hashchange 立即按缓存渲染；尚无缓存时才只记录路由待启动完成；公网回访实测 `#/home → #/heroes` 在 31ms 内出现 15 行英雄 |
-| 已安装 PWA 再次打开时壳资源仍走网络，慢隧道路由切换拖慢启动 | 导航改为 stale-while-revalidate；`app.js`/CSS/字体/图标改为以 SW 版本号为发布边界的缓存优先；`/api/bootstrap` 纳入 API 缓存；壳版本升至 1.0.4（随后因 APK 本地模式前端改动与安全重发升至 1.0.6） |
+| 已安装 PWA 再次打开时壳资源仍走网络，慢隧道路由切换拖慢启动 | 导航改为 stale-while-revalidate；`app.js`/CSS/字体/图标改为以 SW 版本号为发布边界的缓存优先；`/api/bootstrap` 纳入 API 缓存；壳版本升至 1.0.4（后随多次发布升至当前 1.0.7） |
 | 仅靠 WebView 打开网页版仍需连接电脑/隧道，不能算真正的独立 APK | 新增 `android/` 独立安装包：内置页面/384 素材/12 种子 + 手机直连 MetaTFT 的本地数据层 + 原生 CORS 拦截器；见 2.5 与 `android/README.md` |
 | APK 首次实现时把 `loadUrl` 写在设置 `WebViewClient` 之前，首帧请求有漏拦截风险 | 调整 `MainActivity.onCreate`：设置好 `LocalClient`（含资源拦截器）与 `WebChromeClient`、`setContentView` 后再 `loadUrl`，重新构建并校验签名/哈希 |
 | **公开发布的 v1.0.0 误包含签名私钥 jks 与明文口令（独立复核 REVISE，P0）** | **已轮换**：生成新的 4096 位 RSA 私有密钥（证书 `2aa95d86…ad3e9b`，私钥保存在仓库外私有目录），重建并签名为 **v1.0.1 / versionCode 2**；从最新树与 zip 移除 jks、口令与 tests/output 日志；重写 main 为干净孤儿提交、删除旧 Release/tag 与旧 APK；移除文档中的口令与密钥路径；旧 1.0.0 用户需卸载重装。签名脚本改为环境变量/`.secrets`（已 gitignore），日志自动隐去口令 |
+| **用户反馈手机入口空白/进不去（截图：深色背景 + 极小未样式文本；状态栏时间 10:57）** | 两条线同时加固：① **PWA**：`sw.js` 的 `precacheShell` 原先容忍关键壳超时并仍 `skipWaiting`，在慢隧道上可能出现“HTML 有、CSS/JS 没有”，隧道失效后即无样式空白。改为 `index.html/styles.css/app.js` 三件套全部缓存成功才激活，否则保留旧 SW；导航发现壳不完整时返回带样式的“联网修复”离线页（不展示空白壳）。② **APK**：由 `shouldInterceptRequest` 提供主文档/资源改为 `LocalAssetServer`（127.0.0.1 回环 HTTP，标准 GET/HEAD）主路径，虚拟源仅作回退；新增 15 秒/6 秒启动看门狗，未 booted 时弹原生诊断对话框（更新系统 WebView / 重新加载 / 退出）。对应 SW v1.0.7、APK v1.0.2（versionCode 3）。**仍需用户在红米 K40 复测确认修复效果** |
+| 用户要求新增「检查更新」 | 我 → 应用更新 → 检查更新：点击后请求 GitHub Releases latest API，比较 `__YISHI_VERSION__` 与 `tag_name`，ui 显示发现新版本/已是最新/失败原因、更新说明、APK 大小与下载链接；APK 内下载链接通过 `shouldOverrideUrlLoading` 交给系统浏览器；CSP 仅新增 `api.github.com`。APK E2E 使用 mock v9.9.9 验证（调用 1 次，UI 与 URL 正确） |
 
 ## 4. 性能与资源观测
 
 | 项 | 实测 / 设计值 |
 |---|---|
-| `public/app.js` | 153.5KB raw / **45.2KB gzip** |
-| `public/styles.css` | 122.7KB raw / 19.1KB gzip |
-| `dist/yishi-tft-android-v1.0.1.apk` | 4.64MB（4,868,042 字节）；内置 `apk.js` 约 173KB；4096 位新证书重签 |
+| `public/app.js` | 158.2KB raw / **46.8KB gzip** |
+| `public/styles.css` | 124.2KB raw / 19.3KB gzip |
+| `dist/yishi-tft-android-v1.0.2.apk` | 4.65MB（4,876,317 字节）；427 条目、`classes.dex` 25,600 字节；新增 `LocalAssetServer`+回环资源服务+看门狗；4096 位证书续用 |
 | `/api/catalog` | 188.7KB raw / 28.8KB gzip |
 | 默认 `/api/meta` | 约 309KB raw / 47.7KB gzip |
 | `/api/bootstrap` 合并响应 | 本地约 77KB gzip；一次往返 |
@@ -179,15 +183,17 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 | 清除本地数据 | 我的 → 清除本地数据 → 确认 | 清空收藏/对比/偏好/本地快照与 CacheStorage，500ms 后重载；确认框可取消 |
 | 键盘 | Tab 打开抽屉、Shift+Tab 循环、Esc 关闭、⌘/Ctrl+K 搜索 | 均正常 |
 | APK 下载地址 | 本地服务 `GET /download/yishi.apk` | 200、`application/vnd.android.package-archive`、attachment 文件名与 `dist/` 文件一致；经免费隧道下载 4.6MB 较慢，不建议作为主要分发方式 |
-| APK 构建/签名 | `YISHI_KEYSTORE_PATH=<私有目录> node scripts/build-apk.mjs` | 成功输出 `dist/yishi-tft-android-v1.0.1.apk`；v2/v3 校验通过；新证书 `2aa95d86…ad3e9b`；SHA-256 `042576…4911` 记录在 `dist/apk-info.json`；私钥与日志不进入公开仓库/zip |
-| APK 内置 Web 包（模拟 Android 资源/CORS 代理） | `node tests/apk-web.e2e.mjs` | **7/7 通过**：离线种子首屏、后台真实直连刷新、筛选切换、详情走势/三件套、上游 503 降级、APK 分享面板、无页面错误 |
+| APK 构建/签名 | `YISHI_KEYSTORE_PATH=<私有目录> node scripts/build-apk.mjs` | 成功输出 `dist/yishi-tft-android-v1.0.2.apk`；v2/v3 校验通过；证书 `2aa95d86…ad3e9b`；SHA-256 `ec8f68…a29c` 记录在 `dist/apk-info.json`；私钥与日志不进入公开仓库/zip |
+| APK 内置 Web 包（模拟 Android 资源/CORS 代理+检查更新） | `node tests/apk-web.e2e.mjs` | **8/8 通过**：离线种子首屏、后台真实直连刷新、筛选切换、详情走势/三件套、上游 503 降级、APK 分享面板、**检查更新（v9.9.9 mock）**、无页面错误 |
+| 检查更新真实 GitHub API | 手动点击 + mock 自动化 | UI 流程与 GitHub API 形状（tag_name/assets/browser_download_url）通过 mock 验证；未在真机实测真实 GitHub API 的联网/浏览器跳转（环境无真机；GitHub API 公共 CORS 与 CSP 允许 `api.github.com` 已设置） |
 | APK 真机安装 | 无 ADB/真机/模拟器 | **未执行**；已在 README / QA / Android 文档中如实披露，并提供真机检查清单 |
 
 ## 6. 未完成/明确不在范围
 
 - **Android APK 已构建并提供，但未在本环境完成真机安装测试**（本机无可用 Android 设备/模拟器/ADB）；真机首次安装、MIUI 权限提示、手机网络直连 MetaTFT 的最终表现需用户在红米 K40 上确认。构建、签名、清单、对齐、内置 Web 数据链路均已验证。
-- **v1.0.0 签名私钥泄露已处置**：旧密钥/口令已从最新仓库树、发布 zip 与文档删除并作废；旧 Release/tag 已删除；main 已用新的干净提交重写。GitHub 无法保证已公开历史对象立即从所有缓存消失，因此安全依赖于密钥轮换——当前发布包一律由新私钥（证书 `2aa95d86…ad3e9b`）签名；如果曾安装旧 v1.0.0，请卸载后安装 v1.0.1。公开仓库、zip 与 `.secrets` 的边界已由 `.gitignore` 与打包排除列表固定。
-- APK 是自签名侧载包（非 Google Play），更新需重新安装；应用内无自动更新、无推送；实时数据由手机直接请求 MetaTFT，不经过弈势服务端缓存，地区网络可能影响更新；仍保留离线种子回退。
+- **v1.0.0 签名私钥泄露已处置**：旧密钥/口令已从最新仓库树、发布 zip 与文档删除并作废；旧 Release/tag 已删除；仓库已用干净历史重建，旧泄露仓库设为私有（匿名不可访问）。GitHub 缓存/归档中可能仍留有已失效旧密钥的信息，因此安全依赖密钥轮换——当前发布包一律由新私钥（证书 `2aa95d86…ad3e9b`）签名；如果曾安装旧 v1.0.0，请卸载后安装 v1.0.2。公开仓库、zip 与 `.secrets` 的边界已由 `.gitignore` 与打包排除列表固定。
+- **手机空白页反馈（v1.0.2 修复）**：根据用户截图与代码审查，已修复两处可疑原因（PWA SW 关键壳缓存不完整 → 原子缓存 + 离线修复页；Android 主加载从请求拦截改为 127.0.0.1 回环 HTTP 服务 + 看门狗原生提示）。因环境没有真机/模拟器，**无法确认用户那台红米 K40 上空白页是否已彻底消失**；需要用户安装 v1.0.2 后实测反馈。若仍空白，请提供系统 WebView 版本/截图或日志，再继续定位。
+- APK 是自签名侧载包（非 Google Play）；应用内“检查更新”打开系统浏览器下载，安装仍需用户确认；没有静默自动更新、没有推送；实时数据由手机直接请求 MetaTFT，不经过弈势服务端缓存，地区网络可能影响更新；仍保留离线种子回退。
 - 无 iOS 原生 IPA 构建；iPhone 使用 PWA。
 - 公网地址为临时免费隧道；已实测 HTTPS 可访问并能安装 PWA，但不保证 24×7 可用。
 - 不依赖 Riot 官方账号/API，因此没有个人战绩、登录同步、实时游戏内读取等功能；已在 README 边界章节说明。

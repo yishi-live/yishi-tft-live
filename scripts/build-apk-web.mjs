@@ -32,7 +32,7 @@ fs.mkdirSync(path.join(APK_DATA, 'snapshots'), { recursive: true });
 // 1) 页面、样式、图标与全部本地 WebP 素材
 let html = fs.readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
 html = html
-  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' data: blob:; style-src \'self\' \'unsafe-inline\'; script-src \'self\'; connect-src \'self\' https://api-hc.metatft.com https://api-hc2.metatft.com https://api.metatft.com; font-src \'self\'; base-uri \'self\'; form-action \'self\'">')
+  .replace('<meta charset="utf-8">', '<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="default-src \'self\'; img-src \'self\' data: blob:; style-src \'self\' \'unsafe-inline\'; script-src \'self\'; connect-src \'self\' https://api-hc.metatft.com https://api-hc2.metatft.com https://api.metatft.com https://api.github.com; font-src \'self\'; base-uri \'self\'; form-action \'self\'">')
   .replace(/\s*<link rel="manifest"[^>]*>/, '')
   .replace('src="/app.js"', 'src="/apk.js"');
 if (!html.includes('src="/apk.js"')) throw new Error('未能替换 APK 的脚本入口');
@@ -59,7 +59,10 @@ const result = await build({
   legalComments: 'none',
   charset: 'utf8',
   // server/config.mjs 在服务端会读取 process.env；安装包内复用其纯数据部分，这里给浏览器一个空环境
-  define: { 'process.env': '{}' },
+  define: {
+    'process.env': '{}',
+    __YISHI_VERSION__: JSON.stringify(JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version),
+  },
   logLevel: 'silent',
   metafile: true,
   plugins: [

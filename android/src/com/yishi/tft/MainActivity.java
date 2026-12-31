@@ -1,9 +1,14 @@
 package com.yishi.tft;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
@@ -13,6 +18,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -32,8 +38,9 @@ import java.util.Set;
  * 弈势 Android 独立版。
  *
  * 设计要点：
- * 1. 页面与 12 个范围的离线种子都打包在 assets 里，经 https://appassets.androidplatform.net/ 虚拟源提供。
- *    使用 https 虚拟源而不是 file://，这样 DOM Storage / fetch / 安全上下文行为与 PWA 一致。
+ * 1. 页面与 12 个范围的离线种子都打包在 assets 里，由应用内 LocalAssetServer（仅 127.0.0.1 回环）
+ *    通过标准 HTTP 提供给 WebView。不再依赖 shouldInterceptRequest 拦截主文档/样式/脚本，
+ *    避免特定系统 WebView 下出现无样式空白页；旧的 appassets 虚拟源仍保留作兼容回退。
  * 2. 前端 apk.js 内的本地数据层直接请求 MetaTFT 的公开聚合接口。由于 WebView 有跨域限制，
  *    shouldInterceptRequest 把允许的 MetaTFT GET 请求转发到原生网络栈并补上 CORS 响应头。
  *    只允许 api-hc / api-hc2 / api.metatft.com 的只读 tft-stat-api / tft-comps-api 路径，不会变成任意代理。
@@ -43,7 +50,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Yishi";
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
-    private static final String VERSION = "1.0.1";
+    private static final String VERSION = "1.0.2";
 
     private static final Set<String> ALLOWED_API_HOSTS = new HashSet<>(Arrays.asList(
             "api-hc.metatft.com", "api-hc2.metatft.com", "api.metatft.com"));
@@ -56,10 +63,14 @@ public class MainActivity extends Activity {
 
     private static final String CSP =
             "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; " +
-            "script-src 'self'; connect-src 'self' https://api-hc.metatft.com https://api-hc2.metatft.com https://api.metatft.com; " +
+            "script-src 'self'; connect-src 'self' https://api-hc.metatft.com https://api-hc2.metatft.com https://api.metatft.com https://api.github.com; " +
             "font-src 'self'; base-uri 'self'; form-action 'self'";
 
     private WebView webView;
+    private LocalAssetServer assetServer;
+    private Handler mainHandler;
+    private Runnable watchdog;
+    private boolean fallbackDialogShown = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,6 +82,7 @@ public class MainActivity extends Activity {
         webView.setBackgroundColor(Color.rgb(7, 11, 18));
         webView.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        mainHandler = new Handler(Looper.getMainLooper());
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -82,6 +94,7 @@ public class MainActivity extends Activity {
         settings.setSupportZoom(false);
         settings.setBuiltInZoomControls(false);
         settings.setDisplayZoomControls(false);
+        settings.setSupportMultipleWindows(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setMediaPlaybackRequiresUserGesture(true);
@@ -102,12 +115,25 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
-        // 必须在 WebViewClient（资源拦截器）就绪后再触发第一次加载，否则初始 index.html 可能漏过拦截
+        // 本地页面改为标准回环 HTTP 服务：主文档、样式、脚本与素材是普通 HTTP 加载，不再依赖拦截器时机。
+        // 仅当本机回环服务无法启动时才退回 appassets 拦截路径。
+        String pageUrl = START_URL;
+        try {
+            assetServer = new LocalAssetServer(getAssets());
+            assetServer.start();
+            pageUrl = assetServer.indexUrl();
+        } catch (Exception e) {
+            Log.w(TAG, "local asset server unavailable; fallback to virtual host: " + e.getMessage());
+            assetServer = null;
+        }
+        final String launchUrl = pageUrl;
+        // 必须在 WebViewClient 与回环服务就绪后再触发第一次加载
         if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
             // 已恢复 WebView 历史
         } else {
-            webView.loadUrl(START_URL);
+            webView.loadUrl(launchUrl);
         }
+        armWatchdog(15000);
     }
 
     @Override
@@ -130,6 +156,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (mainHandler != null) mainHandler.removeCallbacksAndMessages(null);
+        if (assetServer != null) {
+            assetServer.shutdown();
+            assetServer = null;
+        }
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);
@@ -149,7 +180,120 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    /* ------------------------------ 加载失败兜底与外链 ------------------------------ */
+
+    private void armWatchdog(long delayMs) {
+        if (mainHandler == null) return;
+        if (watchdog == null) {
+            watchdog = new Runnable() {
+                @Override
+                public void run() {
+                    verifyBooted();
+                }
+            };
+        }
+        mainHandler.removeCallbacks(watchdog);
+        mainHandler.postDelayed(watchdog, delayMs);
+    }
+
+    private void verifyBooted() {
+        final WebView current = webView;
+        if (current == null || fallbackDialogShown || isFinishing()) return;
+        String script = "(function(){try{" +
+                "if(window.__YISHI_BOOTED__===true)return true;" +
+                "if(document.querySelector('.boot-error-card'))return true;" +
+                "var t=document.getElementById('tabbar');" +
+                "if(t&&!t.hidden){var cs=getComputedStyle(document.body);" +
+                "if(cs&&cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'&&cs.backgroundColor!=='rgb(255, 255, 255)')return true;}" +
+                "return false;}catch(e){return false;}})()";
+        current.evaluateJavascript(script, new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String value) {
+                if (!"true".equals(value) && !fallbackDialogShown) showBootProblem();
+            }
+        });
+    }
+
+    private void showBootProblem() {
+        if (fallbackDialogShown || isFinishing() || webView == null) return;
+        fallbackDialogShown = true;
+        new AlertDialog.Builder(this)
+                .setTitle("页面加载遇到问题")
+                .setMessage("如果应用长时间停在空白页或没有正常显示，可以这样处理：\n\n" +
+                        "1. 在系统应用商店更新「Android System WebView」与 Chrome；\n" +
+                        "2. 返回应用后点「重新加载」；\n" +
+                        "3. 仍不行请卸载后安装最新 APK（应用内「我的 → 检查更新」或 GitHub Releases）。\n\n" +
+                        "弈势 Android 版不依赖电脑或隧道，页面、素材与离线种子都在安装包内。")
+                .setPositiveButton("重新加载", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        fallbackDialogShown = false;
+                        if (webView != null) {
+                            webView.reload();
+                            armWatchdog(15000);
+                        }
+                    }
+                })
+                .setNegativeButton("退出", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        finish();
+                    }
+                })
+                .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                    @Override
+                    public void onCancel(DialogInterface dialog) {
+                        fallbackDialogShown = false;
+                    }
+                })
+                .show();
+    }
+
+    private boolean isLocalUri(Uri uri) {
+        if (uri == null) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        return "127.0.0.1".equals(host) || "localhost".equalsIgnoreCase(host) || LOCAL_HOST.equalsIgnoreCase(host);
+    }
+
+    private boolean openInBrowser(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        if (!"https".equalsIgnoreCase(scheme) && !"http".equalsIgnoreCase(scheme)) return true;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "cannot open external url: " + e.getMessage());
+            return false;
+        }
+    }
+
     private class LocalClient extends WebViewClient {
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri uri = request == null ? null : request.getUrl();
+            if (uri == null) return false;
+            if (isLocalUri(uri)) return false;
+            return openInBrowser(uri);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            Uri uri = Uri.parse(url);
+            if (isLocalUri(uri)) return false;
+            return openInBrowser(uri);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            super.onPageFinished(view, url);
+            armWatchdog(6000);
+        }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             if (request == null || request.getUrl() == null) return null;

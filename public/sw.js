@@ -1,5 +1,5 @@
-/* 弈势 Service Worker：离线应用壳、静态资源缓存与 API 快照兜底。 */
-const VERSION = '1.0.6';
+﻿/* 弈势 Service Worker：离线应用壳、静态资源缓存与 API 快照兜底。 */
+const VERSION = '1.0.7';
 const SHELL_CACHE = `yishi-shell-${VERSION}`;
 const ASSET_CACHE = `yishi-assets-${VERSION}`;
 const API_CACHE = `yishi-api-${VERSION}`;
@@ -26,15 +26,42 @@ const SHELL = [
 async function cacheWithTimeout(cache, url, timeoutMs = 9000) {
   try {
     const res = await fetch(new Request(url, { cache: 'reload' }), { signal: AbortSignal.timeout(timeoutMs) });
-    if (res && res.ok) await cache.put(url, res);
+    if (res && res.ok) {
+      await cache.put(url, res);
+      return true;
+    }
   } catch {
-    /* 单个壳文件超时不应阻塞整个 Service Worker 安装；下次访问会按需补缓存 */
+    /* 返回 false 交给调用方决定是否允许激活 */
   }
+  return false;
+}
+
+const CORE_SHELL = ['/index.html', '/styles.css', '/app.js'];
+
+async function shellIsUsable(cache) {
+  const matches = await Promise.all(CORE_SHELL.map((url) => cache.match(url)));
+  return matches.every(Boolean);
 }
 
 async function precacheShell() {
   const cache = await caches.open(SHELL_CACHE);
-  await Promise.all(SHELL.map((url) => cacheWithTimeout(cache, url, 9000)));
+  // 关键三件套（HTML / CSS / JS）必须全部落缓存后才允许激活。
+  // 旧实现容忍单个文件超时，在高延迟隧道上可能“HTML 有了但 CSS/JS 没有”，
+  // 用户断网/隧道失效后会看到一张没有样式的空白页——这里必须原子化。
+  const coreOk = await Promise.all(
+    CORE_SHELL.map(async (url) => {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (await cacheWithTimeout(cache, url, 18000)) return true;
+      }
+      return false;
+    }),
+  );
+  if (coreOk.some((ok) => !ok)) {
+    throw new Error('core shell precache incomplete; keep the old Service Worker active');
+  }
+  // 字体、图标、manifest 属于增强项：失败不阻塞激活，缺失时由 fetch 处理按需补缓存。
+  const optional = SHELL.filter((url) => !CORE_SHELL.includes(url));
+  await Promise.allSettled(optional.map((url) => cacheWithTimeout(cache, url, 12000)));
 }
 
 /** 首次安装时顺便缓存当前赛季全部英雄 / 羁绊 / 装备图片，确保离线也能完整浏览。 */
@@ -131,6 +158,7 @@ async function cacheFirst(request, cacheName) {
 async function handleNavigation(event, request) {
   const cache = await caches.open(SHELL_CACHE);
   const cached = await cache.match('/index.html');
+  const usable = cached ? await shellIsUsable(cache) : false;
   const networkPromise = (async () => {
     try {
       const res = await fetch(request);
@@ -140,16 +168,20 @@ async function handleNavigation(event, request) {
       return null;
     }
   })();
-  if (cached) {
+  if (cached && usable) {
     event.waitUntil(networkPromise);
     return cached;
   }
   const fresh = await networkPromise;
   if (fresh) return fresh;
-  return new Response('<!doctype html><meta charset="utf-8"><title>弈势 · 离线</title><p>当前处于离线状态，而且设备上还没有缓存应用壳。请恢复网络后重试。</p>', {
-    status: 503,
-    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-  });
+  // 不完整/不可用的壳绝不拿来渲染：给用户一张自带样式的离线修复页，联网打开一次即可自动补齐壳。
+  return new Response(
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#070b12"><title>弈势 · 需要联网修复</title><style>html,body{margin:0;background:#070b12;color:#eef3fa;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}.card{width:100%;max-width:360px;border:1px solid rgba(255,255,255,.12);border-radius:22px;padding:24px;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}.badge{display:inline-block;font-size:11px;letter-spacing:.14em;color:#d5ff52;border:1px solid rgba(213,255,82,.28);border-radius:99px;padding:5px 9px;margin-bottom:14px}h1{font-size:22px;margin:0 0 10px;line-height:1.2}p{font-size:14px;line-height:1.75;color:#aab5c5;margin:0 0 18px}button,a{display:block;text-align:center;text-decoration:none;font-size:15px;font-weight:700;border-radius:14px;padding:13px 16px;border:0;cursor:pointer}button{width:100%;background:#d5ff52;color:#07101a}button:active{opacity:.8}a{margin-top:10px;color:#83edf5;font-size:13px}.hint{font-size:12px;line-height:1.65;color:#78879b;margin-top:16px}</style></head><body><main><div class="card"><div class="badge">YISHI · OFFLINE</div><h1>应用界面还没有缓存完整</h1><p>当前处于离线状态，而且上一次安装没有完整保存样式或脚本。弈势没有加载一张空白页，也不会清掉你的收藏。</p><a href="/" role="button" style="background:#d5ff52;color:#07101a;display:block;font-weight:700">联网后点击这里重新打开</a><div class="hint">请在网络可用时打开一次弈势，应用会重新缓存完整的界面；之后离线也可以查看已经保存过的快照。<br><br>想完全不依赖网络和电脑？请安装 Android APK：它把页面、素材与离线种子全部内置在安装包里。</div></div></main></body></html>',
+    {
+      status: 503,
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+    },
+  );
 }
 
 self.addEventListener('fetch', (event) => {
