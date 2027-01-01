@@ -1,5 +1,5 @@
 /* 弈势 Service Worker：离线应用壳、静态资源缓存与 API 快照兜底。 */
-const VERSION = '1.2.5';
+const VERSION = '1.2.6';
 const SHELL_CACHE = `yishi-shell-${VERSION}`;
 const ASSET_CACHE = `yishi-assets-${VERSION}`;
 const API_CACHE = `yishi-api-${VERSION}`;

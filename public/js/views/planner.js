@@ -1531,7 +1531,7 @@ function renderUndoBarHtml() {
   </div>`;
 }
 
-function undoLastRemoval() {
+async function undoLastRemoval() {
   const entry = undoRemoval;
   if (!entry) {
     showToast('没有可撤销的移除');
@@ -1546,9 +1546,21 @@ function undoLastRemoval() {
     showToast(`阵容已有 ${MAX_UNITS} 人，无法撤销移除`, { tone: 'warn' });
     return;
   }
+  let cell = entry.unit.cell;
+  const occupant = board.units.find((u) => u.cell === cell);
+  if (occupant) {
+    const occupantName = championOf(occupant.id)?.name || '另一位英雄';
+    const ok = await confirmSheet({
+      title: '原位置已被占用',
+      message: `「${entry.name}」原来的格子现在是「${occupantName}」。是否把「${entry.name}」恢复到最近的一个空格？选择「暂不恢复」会保留当前棋盘。`,
+      confirmLabel: '放到最近空位',
+      cancelLabel: '暂不恢复',
+    });
+    if (!ok) return;
+    if (undoRemoval !== entry) return;
+  }
   clearTimeout(entry.timer);
   undoRemoval = null;
-  let cell = entry.unit.cell;
   if (board.units.some((u) => u.cell === cell)) {
     const used = new Set(board.units.map((u) => u.cell));
     cell = [...Array(BOARD_COLS * BOARD_ROWS).keys()].find((index) => !used.has(index));
@@ -1563,7 +1575,7 @@ function undoLastRemoval() {
   moveMode = null;
   saveDraft();
   repaint();
-  showToast(`已撤销移除：${entry.name}`);
+  showToast(occupant ? `原格已被占用，已撤销移除并把 ${entry.name} 放到最近空位` : `已撤销移除：${entry.name}`);
 }
 
 function removeUnitFromBoard(unitId, message = '') {

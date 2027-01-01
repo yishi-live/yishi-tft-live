@@ -230,9 +230,8 @@ async function main() {
   await page.locator('.planner-tray-filter-panel [data-tray-filter-reset]').click();
   await page.waitForTimeout(150);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(250);
+  await page.waitForFunction(() => document.activeElement?.classList?.contains('planner-tray-filter-btn'), null, { timeout: 2500 });
   assert.equal(await page.locator('.planner-tray-filter-panel').count(), 0, 'Escape 应关闭筛选对话框');
-  assert.ok(await page.evaluate(() => document.activeElement?.classList?.contains('planner-tray-filter-btn')), 'Escape 关闭后焦点应回到筛选按钮');
   const triggerBox = await page.locator('.planner-tray-filter-btn').boundingBox();
   assert.ok(triggerBox && triggerBox.height >= 43, `筛选触发按钮也应约 44px 高，实际 ${triggerBox?.height}`);
   await page.locator('.planner-tray-filter-btn').click();
