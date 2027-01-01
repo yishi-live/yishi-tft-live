@@ -172,7 +172,7 @@ pnpm run build:client
 |---|---|
 | 安装包 | [`dist/yishi-tft-android-v1.0.3.apk`](dist/yishi-tft-android-v1.0.3.apk) |
 | 大小 / SHA-256 | 4.65 MB（4,876,318 字节） / `d322865a40e806c9a7a9e830267973bd4156bc74dcddc68a68853814f7ce671b` |
-| 包名 / 版本 | `com.yishi.tft` · versionName `1.0.3` · versionCode `3` |
+| 包名 / 版本 | `com.yishi.tft` · versionName `1.0.3` · versionCode `4` |
 | 兼容范围 | minSdk 24（Android 7.0），targetSdk 34；compileSdk 35。红米 K40（Android 12/13 或升级 HyperOS）推荐 |
 | 入口 Activity | `com.yishi.tft.MainActivity`（竖屏、深色状态栏/导航栏、单任务） |
 | 权限 | 仅 `INTERNET`、`ACCESS_NETWORK_STATE`；`usesCleartextTraffic=false`，`networkSecurityConfig` 仅为本机回环 `127.0.0.1`/`localhost` 放行明文；不申请存储/定位/相机等权限 |
