@@ -188,6 +188,14 @@ async function main() {
   assert.ok(await page.locator('.planner-filter-backdrop').isVisible(), '移动端筛选应有底部面板遮罩');
   assert.equal(await page.locator('.planner-tray-filter-panel').getAttribute('aria-modal'), 'true', '筛选面板应为 aria-modal 对话框');
   assert.ok(await page.evaluate(() => Boolean(document.activeElement?.closest('.planner-tray-filter-panel'))), '打开筛选后焦点应进入对话框');
+  const filterTriggerOpenBox = await page.locator('.planner-tray-filter-btn').boundingBox();
+  const filterPanelOpenBox = await page.locator('.planner-tray-filter-panel').boundingBox();
+  assert.ok(
+    filterTriggerOpenBox && filterPanelOpenBox &&
+      filterPanelOpenBox.y >= filterTriggerOpenBox.y + filterTriggerOpenBox.height &&
+      filterPanelOpenBox.y <= filterTriggerOpenBox.y + filterTriggerOpenBox.height + 20,
+    `筛选面板应紧邻筛选按钮下方出现（不是屏幕底部），trigger=${JSON.stringify(filterTriggerOpenBox)} panel=${JSON.stringify(filterPanelOpenBox)}`,
+  );
   const filterOptBox = await page.locator('.planner-tray-filter-panel .tray-filter-opt').first().boundingBox();
   assert.ok(filterOptBox && filterOptBox.height >= 43, `移动端筛选选项应至少 44px 高，实际 ${filterOptBox?.height}`);
   const filterCloseBox = await page.locator('.planner-tray-filter-close').boundingBox();
@@ -418,6 +426,8 @@ async function main() {
   await page.locator('.planner-comp-pick').first().click();
   await page.waitForTimeout(300);
   if (await page.locator('.confirm-actions [data-confirm-ok]').count()) {
+    assert.ok(await page.locator('.planner-replace-preview').count(), '从阵容库替换前应出现羁绊差值预览');
+    assert.match(await page.locator('.planner-replace-preview').innerText(), /替换前预览|已激活羁绊/);
     await page.locator('.confirm-actions [data-confirm-ok]').click();
     await page.waitForTimeout(350);
   }
@@ -449,6 +459,8 @@ async function main() {
   /* 载入匹配阵容需确认，然后可保存新阵容 */
   await page.locator('.planner-match-card [data-planner-load-match]').first().click();
   await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  assert.ok(await page.locator('.planner-replace-preview').count(), '手牌匹配替换前应出现羁绊差值预览');
+  assert.ok((await page.locator('.replace-delta-summary').count()) >= 1);
   await page.locator('.confirm-actions [data-confirm-ok]').click();
   await page.waitForTimeout(400);
   assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
@@ -588,6 +600,13 @@ async function main() {
   await page.waitForTimeout(450);
   assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore - 1, '快速点两下英雄格应移除该英雄');
   assert.ok(await page.locator('.planner-undo-bar').isVisible(), '移除后应显示 5 秒撤销条');
+  await page.waitForTimeout(550);
+  await page.locator('.planner-tray-filter-btn').click();
+  await page.waitForSelector('.planner-tray-filter-panel', { timeout: 5000 });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  const undoRemaining = await page.locator('.planner-undo-progress').evaluate((el) => parseFloat(el.style.animationDuration));
+  assert.ok(undoRemaining > 500 && undoRemaining < 4600, `重绘后撤销进度条应按剩余时间继续（实际 ${undoRemaining}ms）`);
   await page.locator('[data-planner-undo-remove]').click();
   await page.waitForTimeout(350);
   assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore, '点击撤销应恢复被移除的英雄');

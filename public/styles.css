@@ -8421,7 +8421,7 @@ body.is-planner-dragging { cursor: grabbing; }
   animation: planner-undo-shrink 5s linear forwards;
 }
 @keyframes planner-undo-shrink {
-  from { width: 100%; }
+  from { width: var(--undo-start, 100%); }
   to { width: 0%; }
 }
 .planner-view.is-landscape .planner-undo-bar {
@@ -8533,4 +8533,113 @@ body.is-planner-dragging { cursor: grabbing; }
   .planner-tray-filter-btn { min-height: 44px; }
   .planner-tray-filter-close { min-width: 44px; min-height: 44px; }
   .tray-filter-foot .btn { min-height: 44px; }
+}
+
+/* v1.2.4 · 替换棋盘前的羁绊差值预览 */
+.planner-replace-preview .confirm-text {
+  margin: 0 0 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.replace-delta-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.replace-delta-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+  font-size: 11px;
+}
+.replace-delta-summary b { color: var(--text); font-family: var(--font-num); font-size: 13px; }
+.replace-delta-summary em {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  font-style: normal;
+  font-family: var(--font-num);
+  font-weight: 800;
+  font-size: 11px;
+}
+.replace-delta-summary em.is-up { background: rgba(213, 255, 82, 0.14); color: var(--lime); }
+.replace-delta-summary em.is-down { background: rgba(255, 126, 147, 0.13); color: var(--coral); }
+.replace-delta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 260px;
+  margin: 8px 0;
+  overflow: auto;
+}
+.replace-delta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 3px solid var(--muted);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.replace-delta-row.is-gain { border-left-color: var(--lime); }
+.replace-delta-row.is-up { border-left-color: var(--cyan); }
+.replace-delta-row.is-loss { border-left-color: var(--coral); }
+.replace-delta-row.is-down { border-left-color: var(--amber); }
+.replace-delta-badge {
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-2);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.replace-delta-row.is-gain .replace-delta-badge { background: rgba(213, 255, 82, 0.14); color: var(--lime); }
+.replace-delta-row.is-up .replace-delta-badge { background: rgba(101, 226, 255, 0.13); color: var(--cyan); }
+.replace-delta-row.is-loss .replace-delta-badge { background: rgba(255, 126, 147, 0.13); color: var(--coral); }
+.replace-delta-row.is-down .replace-delta-badge { background: rgba(255, 199, 90, 0.13); color: var(--amber); }
+.replace-delta-name { font-size: 12.5px; font-weight: 800; }
+.replace-delta-change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: 10.5px;
+}
+.replace-delta-change i { color: var(--muted); font-style: normal; }
+.replace-delta-change small { font-size: 10.5px; color: var(--text-2); }
+.replace-delta-empty {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  color: var(--text-2);
+  font-size: 12px;
+}
+
+/* 筛选面板跟随触发按钮（锚定在英雄池按钮下方），不贴屏幕底部 */
+.planner-tray-filter-panel {
+  position: absolute !important;
+  top: 112px !important;
+  left: 0 !important;
+  right: auto !important;
+  bottom: auto !important;
+  width: min(680px, calc(100vw - 28px)) !important;
+  max-height: min(65vh, 520px) !important;
+}
+.planner-view.is-landscape .planner-tray-filter-panel {
+  top: 92px !important;
+  max-height: min(46vh, 320px) !important;
 }

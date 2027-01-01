@@ -281,10 +281,38 @@ function setTrayFilterOpen(open) {
   if (trayFilterOpen === open) return;
   trayFilterOpen = open;
   repaint();
+  positionTrayFilterPanel();
   requestAnimationFrame(() => {
+    positionTrayFilterPanel();
     if (open) rootRef?.querySelector('.planner-tray-filter-panel .planner-tray-filter-close')?.focus({ preventScroll: true });
     else rootRef?.querySelector('.planner-tray-filter-btn')?.focus({ preventScroll: true });
   });
+}
+
+/** 让筛选面板出现在触发按钮附近（而不是屏幕底部），并在窗口变化时跟随。 */
+function positionTrayFilterPanel() {
+  if (!trayFilterOpen) return;
+  const panel = rootRef?.querySelector('.planner-tray-filter-panel');
+  const trigger = rootRef?.querySelector('.planner-tray-filter-btn');
+  if (!panel || !trigger) return;
+  const rect = trigger.getBoundingClientRect();
+  const margin = 8;
+  const gap = 6;
+  const width = Math.min(680, window.innerWidth - margin * 2);
+  const left = Math.min(Math.max(margin, rect.right - width), window.innerWidth - width - margin);
+  let top = rect.bottom + gap;
+  let maxHeight = window.innerHeight - margin - top;
+  if (maxHeight < 190) {
+    top = margin;
+    maxHeight = Math.min(window.innerHeight - margin * 2, Math.round(window.innerHeight * 0.8));
+  }
+  panel.style.position = 'fixed';
+  panel.style.left = `${Math.round(left)}px`;
+  panel.style.top = `${Math.round(top)}px`;
+  panel.style.right = 'auto';
+  panel.style.bottom = 'auto';
+  panel.style.width = `${Math.round(width)}px`;
+  panel.style.maxHeight = `${Math.round(Math.max(150, maxHeight))}px`;
 }
 
 function syncTrayFilterUi() {
@@ -733,9 +761,121 @@ async function reseedCurrentSource() {
   }
 }
 
+function boardTraitDelta(currentBoard, nextBoard) {
+  const c = cats();
+  const cur = computeTraits(currentBoard, c);
+  const next = computeTraits(nextBoard, c);
+  const curMap = new Map(cur.map((t) => [t.id, t]));
+  const nextMap = new Map(next.map((t) => [t.id, t]));
+  const ids = new Set([...curMap.keys(), ...nextMap.keys()]);
+  const order = { gain: 0, up: 1, change: 2, down: 3, loss: 4 };
+  const tierLabel = (trait, count) => {
+    if (!trait || !trait.activeStyle) return `未激活 · ${count} 人`;
+    return `${trait.isUnique ? '独特' : tierName(trait.activeStyle)} · ${trait.activeMin} 人`;
+  };
+  const rows = [];
+  for (const id of ids) {
+    const before = curMap.get(id);
+    const after = nextMap.get(id);
+    const beforeStyle = before?.activeStyle || 0;
+    const afterStyle = after?.activeStyle || 0;
+    const beforeCount = before?.count || 0;
+    const afterCount = after?.count || 0;
+    if (beforeStyle === afterStyle && beforeCount === afterCount) continue;
+    let kind = 'change';
+    let label = '人数变化';
+    if (!beforeStyle && afterStyle) {
+      kind = 'gain';
+      label = '新增激活';
+    } else if (beforeStyle && !afterStyle) {
+      kind = 'loss';
+      label = '失去激活';
+    } else if (beforeStyle !== afterStyle) {
+      const beforeMin = before?.activeMin || 0;
+      const afterMin = after?.activeMin || 0;
+      kind = afterMin > beforeMin ? 'up' : 'down';
+      label = afterMin > beforeMin ? '档位提升' : '档位变化';
+    }
+    rows.push({
+      id,
+      name: after?.name || before?.name || id,
+      kind,
+      label,
+      beforeLabel: tierLabel(before, beforeCount),
+      afterLabel: tierLabel(after, afterCount),
+      delta: afterCount - beforeCount,
+    });
+  }
+  rows.sort((a, b) => (order[a.kind] - order[b.kind]) || Math.abs(b.delta) - Math.abs(a.delta) || String(a.name).localeCompare(String(b.name), 'zh-CN'));
+  return {
+    rows,
+    beforeActive: cur.filter((t) => t.activeStyle > 0).length,
+    afterActive: next.filter((t) => t.activeStyle > 0).length,
+    beforeUnits: currentBoard.units.length,
+    afterUnits: nextBoard.units.length,
+  };
+}
+
+/** 替换棋盘前显示羁绊差值预览（新增激活 / 失去 / 档位提升 / 人数变化）。 */
+function confirmBoardReplacement(next, { confirmText = '当前棋盘上的未保存修改会被替换，已保存的阵容不受影响。' } = {}) {
+  const delta = boardTraitDelta(board, next);
+  const activeDelta = delta.afterActive - delta.beforeActive;
+  const rowsHtml = delta.rows.length
+    ? delta.rows
+        .map(
+          (row) => `<div class="replace-delta-row is-${row.kind}">
+            <span class="replace-delta-badge">${esc(row.label)}</span>
+            <b class="replace-delta-name">${esc(row.name)}</b>
+            <span class="replace-delta-change"><small>${esc(row.beforeLabel)}</small><i aria-hidden="true">→</i><small>${esc(row.afterLabel)}</small></span>
+          </div>`,
+        )
+        .join('')
+    : `<p class="replace-delta-empty">${icon('check', 15)} 替换后已激活羁绊不变。</p>`;
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (value) => {
+      if (settled) return;
+      settled = true;
+      closeSheet();
+      resolve(value);
+    };
+    openSheet({
+      title: '替换当前阵容板？',
+      subtitle: '替换前预览 · 羁绊差值',
+      className: 'planner-replace-sheet',
+      html: `<div class="planner-replace-preview">
+        <p class="confirm-text">${esc(confirmText)}</p>
+        <div class="replace-delta-summary">
+          <span>英雄 <b>${delta.beforeUnits} → ${delta.afterUnits}</b></span>
+          <span>已激活羁绊 <b>${delta.beforeActive} → ${delta.afterActive}</b> <em class="${activeDelta > 0 ? 'is-up' : activeDelta < 0 ? 'is-down' : ''}">${activeDelta > 0 ? '+' : ''}${activeDelta}</em></span>
+        </div>
+        <div class="replace-delta-list" role="group" aria-label="替换后的羁绊差值">${rowsHtml}</div>
+        <p class="sheet-note">${icon('info', 13)} 差值按当前赛季羁绊目录和当前棋盘计算；已保存到「我的阵容板」的阵容不受影响。</p>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-ghost" data-confirm-cancel>取消</button>
+          <button type="button" class="btn btn-primary" data-confirm-ok data-autofocus>载入并替换</button>
+        </div>
+      </div>`,
+      onMount({ body }) {
+        body.querySelector('[data-confirm-cancel]')?.addEventListener('click', () => settle(false));
+        body.querySelector('[data-confirm-ok]')?.addEventListener('click', () => settle(true));
+      },
+    });
+    const observer = new MutationObserver(() => {
+      const stillOpen = document.querySelector('#sheet-root .sheet');
+      if (!stillOpen && !settled) {
+        settled = true;
+        observer.disconnect();
+        resolve(false);
+      }
+    });
+    observer.observe(document.getElementById('sheet-root') || document.body, { childList: true });
+  });
+}
+
 async function replaceWithBoard(next, { confirmText = '当前棋盘上的未保存修改会被替换，已保存的阵容不受影响。' } = {}) {
   if (board.units.length) {
-    const ok = await confirmSheet({ title: '替换当前阵容板？', message: confirmText, confirmLabel: '载入并替换' });
+    const ok = await confirmBoardReplacement(next, { confirmText });
     if (!ok) return false;
   }
   dismissUndoRemoval();
@@ -1369,22 +1509,25 @@ function armUndoRemoval(unit) {
     unit: { id: unit.id, cell: unit.cell, star: unit.star || 2, items: [...(unit.items || [])] },
     name: championOf(unit.id)?.name || '英雄',
     timer: null,
+    expiresAt: Date.now() + UNDO_REMOVAL_MS,
   };
   entry.timer = setTimeout(() => {
     if (undoRemoval === entry) {
       undoRemoval = null;
       rootRef?.querySelector('.planner-undo-bar')?.remove();
     }
-  }, UNDO_REMOVAL_MS);
+  }, Math.max(0, entry.expiresAt - Date.now()));
   undoRemoval = entry;
 }
 
 function renderUndoBarHtml() {
   if (!undoRemoval) return '';
+  const remaining = Math.max(0, Math.min(UNDO_REMOVAL_MS, undoRemoval.expiresAt - Date.now()));
+  const startPct = Math.max(0, Math.min(100, (remaining / UNDO_REMOVAL_MS) * 100));
   return `<div class="planner-undo-bar" role="status" aria-live="polite">
     <span class="planner-undo-text">${icon('trash', 14)} 已移除 ${esc(undoRemoval.name)}</span>
     <button type="button" class="planner-undo-btn" data-planner-undo-remove>${icon('refresh', 14)} 撤销</button>
-    <i class="planner-undo-progress" aria-hidden="true"></i>
+    <i class="planner-undo-progress" aria-hidden="true" style="--undo-start:${startPct.toFixed(2)}%;animation-duration:${Math.max(0, remaining)}ms"></i>
   </div>`;
 }
 
@@ -1697,6 +1840,10 @@ function bind(root) {
   if (!page) return;
   page.addEventListener('click', handlePageClick);
   page.addEventListener('keydown', handlePlannerKeydown);
+  window.removeEventListener('resize', positionTrayFilterPanel);
+  window.removeEventListener('scroll', positionTrayFilterPanel, true);
+  window.addEventListener('resize', positionTrayFilterPanel);
+  window.addEventListener('scroll', positionTrayFilterPanel, true);
   page.addEventListener('pointerdown', handleTrayPointerDown);
   page.addEventListener('pointerdown', handleTrayResizeDown);
   page.addEventListener('pointerdown', handleBoardUnitPointerDown);
@@ -1744,6 +1891,7 @@ export function resetPlannerForRoute(route) {
 
 /** 离开阵容工坊时恢复竖屏（仅当用了应用内横屏切换时），避免其他页面保持横屏。 */
 export function leavePlanner() {
+  trayFilterOpen = false;
   dismissUndoRemoval();
   if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
   cleanupBoardUnitDrag();
