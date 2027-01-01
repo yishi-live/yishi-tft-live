@@ -119,6 +119,8 @@ async function main() {
   await page.goto(`${BASE}/#/me`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.planner-me-card', { timeout: 20000 });
   assert.match(await page.locator('.planner-me-card').innerText(), /阵容工坊/);
+  assert.equal(await page.locator('.star-card a.star-cta').getAttribute('href'), 'https://github.com/yishi-live/yishi-tft-live');
+  assert.match(await page.locator('.star-card').innerText(), /GitHub.*Star/s);
   await page.locator('.planner-me-card a.btn-primary').click();
   await page.waitForSelector('.planner-view', { timeout: 20000 });
   assert.equal(await page.locator('.hex-cell').count(), 28);
@@ -128,20 +130,42 @@ async function main() {
   assert.ok(overflow <= 1, `planner 移动端不应横向溢出，实际差 ${overflow}px`);
   ok('我的 → 阵容工坊入口；4×7 棋盘 28 格；移动端无横向溢出');
 
-  /* 点空位添加英雄 */
-  await page.locator('[data-planner-cell="3"]').click();
-  await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
-  await page.fill('#planner-champ-search', '德莱文');
-  await page.waitForTimeout(200);
-  const firstChamp = page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first();
-  await firstChamp.waitFor({ timeout: 5000 });
-  await firstChamp.click();
-  await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
-  await page.waitForTimeout(200);
+  /* 新拖拽模式：英雄池搜索 → 拖动英雄到棋盘空位 */
+  assert.equal(await page.locator('[data-planner-add]').count(), 0, '旧的加号“添加英雄”按钮应已移除');
+  assert.ok(await page.locator('.planner-tray').isVisible(), '应有英雄/装备拖拽池');
+  await page.fill('#planner-tray-search', '德莱文');
+  await page.waitForTimeout(250);
+  await page.evaluate(() => {
+    const el = document.querySelector('.planner-workspace');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+  });
+  await page.waitForTimeout(150);
+  const trayTile = page.locator('.planner-tray-champ').first();
+  const targetCell = page.locator('[data-planner-cell="3"]');
+  const tileBox = await trayTile.boundingBox();
+  const cellBox = await targetCell.boundingBox();
+  assert.ok(tileBox && cellBox, '英雄池图标与棋盘格应在视口内可拖动');
+  await page.mouse.move(tileBox.x + tileBox.width / 2, tileBox.y + tileBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(tileBox.x + tileBox.width / 2 + 10, tileBox.y + tileBox.height / 2 + 10, { steps: 2 });
+  await page.waitForTimeout(80);
+  let hoveredCell = '';
+  for (let attempt = 0; attempt < 4 && hoveredCell !== '3'; attempt += 1) {
+    const freshCellBox = await targetCell.boundingBox();
+    assert.ok(freshCellBox, '拖动开始后目标格仍应可见');
+    await page.mouse.move(freshCellBox.x + freshCellBox.width / 2, freshCellBox.y + freshCellBox.height / 2, { steps: 8 });
+    await page.waitForTimeout(180);
+    hoveredCell = await page.evaluate(() => document.querySelector('.hex-cell.is-drop-hover')?.dataset.plannerCell || '');
+  }
+  assert.equal(hoveredCell, '3', '拖动悬停应高亮目标格');
+  assert.ok(await page.locator('.planner-drag-ghost').count(), '拖动过程应显示拖拽浮层');
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.planner-drag-ghost').count(), 0, '松手后拖拽浮层应消失');
   assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/);
   assert.match(await page.locator('.planner-pop-badge').innerText(), /1\s*\/\s*10/);
   assert.ok((await page.locator('.planner-trait-row').count()) >= 1);
-  ok('点空位打开英雄选择器并搜索上阵；人口与羁绊实时更新');
+  ok('我的 Star 入口；移除加号“添加英雄”改为英雄池拖拽上阵；人口与羁绊实时更新');
 
   /* 升星、装备 */
   await page.locator('[data-planner-cell="3"]').click();
@@ -199,13 +223,14 @@ async function main() {
     assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
     ok('补羁绊建议：点击候选英雄直接上阵');
   } else {
-    await page.locator('[data-planner-add]').click();
-    await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
-    await page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first().click();
-    await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
+    await page.fill('#planner-tray-search', '');
     await page.waitForTimeout(200);
+    await page.locator('.planner-tray-champ').first().click();
+    await page.waitForTimeout(200);
+    await page.locator('.hex-cell:not(.is-filled)').first().click();
+    await page.waitForTimeout(350);
     assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
-    ok('添加英雄按钮：再次上阵一位英雄并更新人口');
+    ok('点选英雄再点空位的辅助模式：再次上阵一位英雄并更新人口');
   }
 
   /* 移动站位：交换/空位 */
@@ -413,6 +438,67 @@ async function main() {
   assert.equal(await page.inputValue('#planner-name'), compEntryName);
   assert.equal(await page.locator('.hex-cell.is-filled').count(), compEntryCount);
   ok('阵容详情页「调整站位」：自动带入阵容；编辑后刷新恢复草稿；显式“重新载入原阵容”可复原');
+
+  /* 横屏模式：切换按钮在站位板右上角；英雄池在左、棋盘在右；下滑仍有羁绊/匹配/阵容板 */
+  const popBox = await page.locator('.planner-pop-badge').boundingBox();
+  const toggleBox = await page.locator('[data-planner-orientation]').boundingBox();
+  assert.ok(popBox && toggleBox && popBox.x + popBox.width < toggleBox.x, '0/10 人口徽标应位于右上角切换键的左侧');
+  await page.locator('[data-planner-orientation]').click();
+  await page.waitForTimeout(450);
+  assert.ok((await page.locator('.planner-view').getAttribute('class')).includes('is-landscape'), '点击后应切到横屏布局');
+  await page.setViewportSize({ width: 873, height: 393 });
+  await page.waitForTimeout(450);
+  assert.ok(await page.locator('.planner-top-quick').isVisible(), '横屏顶栏应显示导入/清空/保存快捷操作');
+  const landscapeGeo = await page.evaluate(() => {
+    const tray = document.querySelector('.planner-tray').getBoundingClientRect();
+    const board = document.querySelector('.hex-board').getBoundingClientRect();
+    return { trayLeft: tray.left, trayRight: tray.right, trayTop: tray.top, boardLeft: board.left, boardTop: board.top };
+  });
+  assert.ok(landscapeGeo.trayRight <= landscapeGeo.boardLeft + 2 && Math.abs(landscapeGeo.trayTop - landscapeGeo.boardTop) < 70, `横屏应为左英雄池+右棋盘，实际 ${JSON.stringify(landscapeGeo)}`);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(OUT, '17-planner-landscape.png') });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.join(OUT, '17-planner-landscape.png') });
+  await page.locator('#planner-saved-heading').scrollIntoViewIfNeeded();
+  assert.ok(await page.locator('#planner-saved-heading').isVisible(), '横屏继续下滑应能看到我的阵容板');
+  assert.ok((await page.locator('.planner-traits-panel, .planner-match-panel').count()) >= 2, '横屏下方仍保留羁绊与手牌匹配面板');
+  await page.locator('[data-planner-orientation]').click();
+  await page.waitForTimeout(450);
+  await page.setViewportSize({ width: 393, height: 873 });
+  await page.waitForTimeout(350);
+  assert.ok(!(await page.locator('.planner-view').getAttribute('class')).includes('is-landscape'), '再次点击应切回竖屏');
+  ok('横屏模式：切换键位于站位板右上角、0/10 人口左移；英雄池在左棋盘在右，下滑保留原有工坊内容');
+
+  /* 启动更新开屏提示（专用用例强制启用，避免干扰其它自动化） */
+  await page.evaluate(() => localStorage.setItem('yishi:v1:test-startup-update', '1'));
+  await page.route('https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      tag_name: 'v99.0.0',
+      name: '测试新版本',
+      body: '开屏提示测试：发现新版本',
+      html_url: 'https://github.com/yishi-live/yishi-tft-live/releases/tag/v99.0.0',
+      published_at: '2027-01-01T00:00:00Z',
+      assets: [{ name: 'yishi-tft-android-v99.0.0.apk', browser_download_url: 'https://github.com/yishi-live/yishi-tft-live/releases/download/v99.0.0/yishi-tft-android-v99.0.0.apk', size: 1234567 }],
+    }),
+  }));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.startup-update-sheet', { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.startup-update-sheet')?.innerText.includes('发现新版本'), null, { timeout: 12000 });
+  assert.match(await page.locator('.startup-update-sheet').innerText(), /v99\.0\.0/);
+  assert.ok(await page.locator('#startup-update-never').count(), '开屏提示应有“下次不再提示”勾选项');
+  await page.locator('#startup-update-never').check();
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('yishi:v1:prefs') || '{}').updateStartupPrompt), false, '勾选后应持久化关闭启动提示');
+  await page.locator('[data-startup-close]').click();
+  await page.waitForSelector('.startup-update-sheet', { state: 'detached', timeout: 5000 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.planner-view', { timeout: 15000 });
+  await page.waitForTimeout(900);
+  assert.equal(await page.locator('.startup-update-sheet').count(), 0, '勾选“下次不再提示”后再次启动不应弹出');
+  await page.evaluate(() => localStorage.removeItem('yishi:v1:test-startup-update'));
+  ok('启动更新开屏提示：默认自动检查并弹出、显示新版本引导与“下次不再提示”勾选项，勾选后持久生效');
 
   /* 桌面视口：两栏布局，无横向溢出 */
   const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });

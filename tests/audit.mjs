@@ -109,9 +109,9 @@ try {
   await page.waitForSelector('.profile-card', { timeout: 25000 });
   await audit('英雄对比', '#/compare', '.compare-table');
   await audit('阵容工坊（空白）', '#/planner', '.hex-cell');
-  await audit('阵容工坊 · 添加英雄抽屉', null, '.hex-cell', async () => {
-    await page.locator('[data-planner-cell="3"]').click();
-    await page.waitForSelector('.planner-pick-sheet');
+  await audit('阵容工坊 · 英雄池选中英雄', null, '.hex-cell', async () => {
+    await page.locator('[data-tray-hero]').first().click();
+    await page.waitForTimeout(250);
   });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(250);

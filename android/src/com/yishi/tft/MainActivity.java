@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -12,6 +13,7 @@ import android.os.Looper;
 import android.util.Log;
 import android.view.ViewGroup;
 import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -50,7 +52,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Yishi";
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
-    private static final String VERSION = "1.1.2";
+    private static final String VERSION = "1.2.0";
 
     private static final Set<String> ALLOWED_API_HOSTS = new HashSet<>(Arrays.asList(
             "api-hc.metatft.com", "api-hc2.metatft.com", "api.metatft.com"));
@@ -130,8 +132,28 @@ public class MainActivity extends Activity {
         // 不恢复旧 WebView 状态：上次进程可能用了不同端口（例如回退随机端口）或旧 appassets 源，
         // 恢复出的 URL 不再属于本次 LocalAssetServer；统一加载本次服务的 launchUrl，避免白屏与“重新加载”重试旧地址。
         // 必须在 WebViewClient 与回环服务就绪后再触发第一次加载。
+        webView.addJavascriptInterface(new OrientationBridge(), "YishiNative");
         webView.loadUrl(launchUrl);
         armWatchdog(15000);
+    }
+
+    /** 供前端「横屏/竖屏」按钮调用：只暴露屏幕方向切换，不暴露任何敏感数据。 */
+    private class OrientationBridge {
+        @JavascriptInterface
+        public void setOrientation(final String mode) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    if ("landscape".equals(mode)) {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                    } else if ("portrait".equals(mode)) {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    } else {
+                        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                    }
+                }
+            });
+        }
     }
 
     @Override

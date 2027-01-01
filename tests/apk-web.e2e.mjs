@@ -275,13 +275,12 @@ async function main() {
   await page.evaluate(() => (location.hash = '#/planner'));
   await page.waitForSelector('.planner-view', { timeout: 15000 });
   assert.equal(await page.locator('.hex-cell').count(), 28);
-  await page.locator('[data-planner-cell="3"]').click();
-  await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
-  await page.fill('#planner-champ-search', '德莱文');
-  await page.waitForTimeout(200);
-  await page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first().click();
-  await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
+  await page.fill('#planner-tray-search', '德莱文');
   await page.waitForTimeout(250);
+  await page.locator('.planner-tray-champ').first().click();
+  await page.waitForTimeout(250);
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForTimeout(350);
   assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/);
   assert.ok((await page.locator('.planner-trait-row').count()) >= 1);
   await page.locator('[data-planner-save]').click();

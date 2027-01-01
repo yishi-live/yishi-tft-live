@@ -397,6 +397,13 @@ function renderRoute({ preserveScroll = false, animation = true, scrollTop = fal
     return;
   }
   const mod = VIEWS[current.name] || VIEWS.home;
+  if (currentViewName === 'planner' && current.name !== 'planner') {
+    try {
+      PlannerView.leavePlanner?.();
+    } catch {
+      /* 忽略方向恢复失败 */
+    }
+  }
   let html;
   try {
     html = mod.render(current);
@@ -1037,6 +1044,9 @@ async function boot() {
   registerServiceWorker();
   checkForUpdates();
   window.__YISHI_BOOTED__ = true;
+  setTimeout(() => {
+    MeView.maybePromptStartupUpdate?.().catch((err) => console.info('[startup-update]', err?.message || err));
+  }, 350);
 }
 
 boot().catch((err) => {

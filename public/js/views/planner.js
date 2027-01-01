@@ -33,6 +33,50 @@ let currentRoute = null;
 let rootRef = null;
 let moveMode = null;
 let initialNote = null;
+let trayMode = 'champions';
+let trayQuery = '';
+let trayCost = 'all';
+let selectedTrayHero = null;
+let selectedTrayItem = null;
+let dragState = null;
+let suppressTrayClickUntil = 0;
+const LANDSCAPE_KEY = 'yishi:v1:planner-landscape';
+let landscapeMode = false;
+try {
+  landscapeMode = localStorage.getItem(LANDSCAPE_KEY) === '1';
+} catch {
+  /* localStorage 不可用时保持竖屏 */
+}
+
+function applyDeviceOrientation(mode) {
+  try {
+    if (window.YishiNative && typeof window.YishiNative.setOrientation === 'function') {
+      window.YishiNative.setOrientation(mode);
+      return;
+    }
+  } catch {
+    /* 回退到 Web API */
+  }
+  try {
+    if (mode === 'landscape') {
+      const p = screen.orientation?.lock?.('landscape');
+      p?.catch?.(() => {});
+    } else {
+      screen.orientation?.unlock?.();
+    }
+  } catch {
+    /* 浏览器不支持锁定方向时仅切换页面布局 */
+  }
+}
+
+function rememberLandscape() {
+  try {
+    if (landscapeMode) localStorage.setItem(LANDSCAPE_KEY, '1');
+    else localStorage.removeItem(LANDSCAPE_KEY);
+  } catch {
+    /* noop */
+  }
+}
 
 function cats() {
   return { championById: state.championById, itemById: state.itemById, traitById: state.traitById };
@@ -122,6 +166,79 @@ function glyphStars(star) {
   return '★'.repeat(Math.min(3, Math.max(1, Number(star) || 1)));
 }
 
+function trayChampionsHtml(c) {
+  const q = trayQuery.trim().toLowerCase();
+  const list = [...state.championById.values()].filter((ch) => {
+    const matchQuery = !q || String(ch.name || '').toLowerCase().includes(q) || String(ch.id || '').toLowerCase().includes(q);
+    const matchCost = trayCost === 'all' || Number(ch.cost) === Number(trayCost);
+    return matchQuery && matchCost;
+  });
+  const groups = [1, 2, 3, 4, 5]
+    .map((cost) => ({ cost, items: list.filter((ch) => Number(ch.cost) === cost).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN')) }))
+    .filter((g) => g.items.length);
+  if (!groups.length) return `<p class="panel-empty">没有找到符合条件的英雄。</p>`;
+  return groups
+    .map(
+      (g) => `<div class="planner-tray-group">
+        <div class="planner-tray-group-title"><span class="tray-cost-dot is-cost-${g.cost}"></span>${g.cost} 费<small>${g.items.length} 位</small></div>
+        <div class="planner-tray-grid">${g.items
+          .map(
+            (ch) => `<button type="button" class="planner-tray-tile planner-tray-champ ${selectedTrayHero === ch.id ? 'is-selected' : ''}" data-tray-hero="${esc(ch.id)}" aria-label="${esc(ch.name)}，${Number(ch.cost) || '?'} 费，拖到棋盘空位上阵或点击选中" aria-pressed="${selectedTrayHero === ch.id}">
+              <img src="${esc(ch.asset || '')}" width="48" height="48" alt="" loading="lazy" decoding="async">
+              <span class="planner-tray-name">${esc(ch.name || ch.id)}</span>
+              <span class="planner-tray-cost">${Number(ch.cost) || ''}</span>
+            </button>`,
+          )
+          .join('')}</div>
+      </div>`,
+    )
+    .join('');
+}
+
+function trayItemsHtml() {
+  const q = trayQuery.trim().toLowerCase();
+  const order = new Map(CATEGORY_ORDER.map((k, i) => [k, i]));
+  const items = [...state.itemById.values()]
+    .filter((it) => !q || `${it.name || ''} ${it.id || ''} ${it.category || ''}`.toLowerCase().includes(q))
+    .sort((a, b) => (order.get(a.category) ?? 9) - (order.get(b.category) ?? 9) || String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'));
+  if (!items.length) return `<p class="panel-empty">没有找到符合条件的装备。</p>`;
+  return `<div class="planner-tray-grid planner-tray-items">${items
+    .map(
+      (it) => `<button type="button" class="planner-tray-tile planner-tray-item ${selectedTrayItem === it.id ? 'is-selected' : ''}" data-tray-item="${esc(it.id)}" aria-label="${esc(it.name || it.id)}，拖到已上阵英雄上装备或点击选中" aria-pressed="${selectedTrayItem === it.id}">
+        <span class="planner-tray-item-ico">${itemIcon(it.id, { size: 34 })}</span>
+        <span class="planner-tray-name">${esc(it.name || it.id)}</span>
+      </button>`,
+    )
+    .join('')}</div>`;
+}
+
+function paintTrayList() {
+  if (!rootRef) return;
+  const list = rootRef.querySelector('#planner-tray-list');
+  if (list) list.innerHTML = trayMode === 'items' ? trayItemsHtml() : trayChampionsHtml(cats());
+}
+
+function renderPlannerTray(c) {
+  const isItems = trayMode === 'items';
+  const costs = ['all', 1, 2, 3, 4, 5];
+  return `<aside class="planner-tray" aria-label="拖拽素材池">
+    <div class="planner-tray-tabs" role="tablist" aria-label="拖拽素材类型">
+      <button type="button" role="tab" class="planner-tray-tab ${!isItems ? 'is-active' : ''}" aria-selected="${!isItems}" data-tray-mode="champions">${icon('heroes', 15)} 英雄</button>
+      <button type="button" role="tab" class="planner-tray-tab ${isItems ? 'is-active' : ''}" aria-selected="${isItems}" data-tray-mode="items">${icon('items', 15)} 装备</button>
+    </div>
+    <label class="planner-tray-search" for="planner-tray-search">${icon('search', 15)}<input id="planner-tray-search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="${isItems ? '搜索装备…' : '搜索英雄…'}" value="${esc(trayQuery)}" aria-label="${isItems ? '搜索装备' : '搜索英雄'}"></label>
+    ${
+      isItems
+        ? ''
+        : `<div class="planner-tray-costs" role="group" aria-label="按费用筛选">${costs
+            .map((v) => `<button type="button" class="planner-tray-cost-chip ${String(trayCost) === String(v) ? 'is-active' : ''}" data-tray-cost="${v}" aria-pressed="${String(trayCost) === String(v)}">${v === 'all' ? '全部' : `${v}费`}</button>`)
+            .join('')}</div>`
+    }
+    <p class="planner-tray-hint">${icon('info', 12)}<span>${isItems ? '拖到已上阵英雄上装备（或点装备再点英雄）；每位最多 3 件。' : '拖到棋盘空位上阵（或点英雄再点空位）；同一位英雄只能上阵一次。'}</span></p>
+    <div class="planner-tray-list" id="planner-tray-list">${isItems ? trayItemsHtml(c) : trayChampionsHtml(c)}</div>
+  </aside>`;
+}
+
 function renderBoard(c) {
   const byCell = new Map(board.units.map((u) => [u.cell, u]));
   const rows = [];
@@ -141,7 +258,7 @@ function renderBoard(c) {
           ${unit.items?.length ? `<span class="hex-items" aria-hidden="true">${unit.items.map((id) => itemIcon(id, { size: 15 })).join('')}</span>` : ''}
         </button>`);
       } else {
-        cells.push(`<button class="hex-cell ${moveMode ? 'is-target' : ''}" type="button" data-planner-cell="${index}" aria-label="第${rowName}排第${colName}格：空位。点击${moveMode ? '把选中英雄移到这里' : '添加英雄'}">${icon('plus', 15)}</button>`);
+        cells.push(`<button class="hex-cell ${moveMode ? 'is-target' : ''}" type="button" data-planner-cell="${index}" aria-label="第${rowName}排第${colName}格：空位。${moveMode ? '点击把选中英雄移到这里' : selectedTrayHero ? '点击把选中的英雄放在这里' : '可拖入英雄或点选英雄后点击上阵'}">${icon('plus', 15)}</button>`);
       }
     }
     rows.push(`<div class="hex-row ${r % 2 === 1 ? 'is-offset' : ''}">${cells.join('')}</div>`);
@@ -261,16 +378,25 @@ function renderPlannerPage() {
   const activeCount = traits.filter((t) => t.activeStyle > 0).length;
   const context = state.snapshot?.filter ? `${state.snapshot.filter.rankLabel} · ${state.snapshot.filter.daysLabel}` : '当前快照';
   return `
-  <div class="view view-enter planner-view">
+  <div class="view view-enter planner-view ${landscapeMode ? 'is-landscape' : ''}">
     <header class="planner-topbar">
       <button class="icon-btn" type="button" data-action="go-back" aria-label="返回上一页">${icon('chevronLeft', 21)}</button>
       <div class="planner-topbar-title"><b>阵容工坊</b><small>TEAM PLANNER · SET ${esc(state.catalog.setNumber)} · ${esc(state.snapshot?.patch?.label || '')}</small></div>
+      ${
+        landscapeMode
+          ? `<div class="planner-top-quick">
+        <button class="btn btn-soft" type="button" data-planner-import>${icon('download', 14)} 导入阵容码</button>
+        <button class="btn btn-ghost" type="button" data-planner-clear ${board.units.length ? '' : 'disabled'}>${icon('trash', 14)} 清空</button>
+        <button class="btn btn-primary" type="button" data-planner-save>${icon('book', 14)} 保存</button>
+      </div>`
+          : ''
+      }
       <button class="icon-btn" type="button" data-action="open-search" aria-label="搜索英雄、装备与羁绊">${icon('search', 20)}</button>
     </header>
     <div class="planner-intro">
       <div class="eyebrow">BUILD IT YOUR WAY</div>
       <h1>自己摆一套，<br><span>羁绊实时算。</span></h1>
-      <p>从空板开始，或从任意阵容带入英雄与核心装备。点空位加人、点英雄升星换装；补羁绊建议和手牌匹配都会同步更新。所有内容只在本机计算与保存。</p>
+      <p>从上方/左侧英雄池拖动英雄到棋盘空位上阵，或点选英雄再点空位。点已上阵英雄可升星、换装与移动；点站位板右上角可切换横屏布局。所有内容只在本机计算与保存。</p>
     </div>
     ${snapshotNotice(state.snapshot)}
     ${initialNote ? `<div class="notice ${initialNote.tone === 'warn' ? 'notice-warn' : 'notice-loading'}">${icon(initialNote.tone === 'warn' ? 'info' : 'sparkles', 16)}<div><b>${initialNote.tone === 'warn' ? '载入提示' : '已载入阵容'}</b><span>${esc(initialNote.text)}</span></div></div>` : ''}
@@ -283,16 +409,21 @@ function renderPlannerPage() {
             <p>4×7 六边形棋盘 · 前排在上、后排在下</p>
           </div>
           <span class="planner-pop-badge"><b class="num">${board.units.length}</b><small> / ${MAX_UNITS} 人口</small></span>
+          <button class="planner-orientation-btn" type="button" data-planner-orientation aria-pressed="${landscapeMode}" aria-label="${landscapeMode ? '切换回竖屏布局' : '切换横屏布局'}">${icon('rotate', 16)}<span>${landscapeMode ? '竖屏' : '横屏'}</span></button>
         </div>
         <label class="planner-name-field" for="planner-name">
           <span>阵容名</span>
           <input id="planner-name" name="planner-name" type="text" maxlength="30" value="${esc(board.name || '我的阵容')}" placeholder="给这套阵容起个名字" autocomplete="off" enterkeyhint="done">
         </label>
-        ${moveMode ? `<div class="planner-move-banner">${icon('compare', 15)} 正在移动「${esc(championOf(moveMode)?.name || '')}」：点击棋盘上的目标格${board.units.some((u) => u.id !== moveMode) ? '（占用格会互换）' : ''}<button class="btn btn-ghost btn-sm" type="button" data-planner-cancel-move>取消</button></div>` : ''}
-        ${renderBoard(c)}
-        <p class="planner-board-hint">${icon('info', 13)} 点空位 ${icon('plus', 11)} 添加英雄；点已上阵英雄可升星、配装备、移动或移除。${activeCount ? `当前已激活 ${activeCount} 项羁绊。` : '添加英雄后自动计算羁绊。'}</p>
+        <div class="planner-workspace">
+          ${renderPlannerTray(c)}
+          <div class="planner-board-stage">
+            ${moveMode ? `<div class="planner-move-banner">${icon('compare', 15)} 正在移动「${esc(championOf(moveMode)?.name || '')}」：点击棋盘上的目标格${board.units.some((u) => u.id !== moveMode) ? '（占用格会互换）' : ''}<button class="btn btn-ghost btn-sm" type="button" data-planner-cancel-move>取消</button></div>` : ''}
+            ${renderBoard(c)}
+            <p class="planner-board-hint">${icon('info', 13)}<span>拖动英雄池里的英雄到空位上阵（或点选英雄后点空位）；点已上阵英雄可升星、配装备、移动或移除。${activeCount ? `当前已激活 ${activeCount} 项羁绊。` : '上阵英雄后自动计算羁绊。'}</span></p>
+          </div>
+        </div>
         <div class="planner-board-actions">
-          <button class="btn btn-primary" type="button" data-planner-add>${icon('plus', 17)} 添加英雄</button>
           <button class="btn btn-soft" type="button" data-planner-from-comp>${icon('comps', 16)} 从阵容库载入</button>
           <button class="btn btn-soft" type="button" data-planner-save>${icon('book', 16)} 保存</button>
           <button class="btn btn-soft" type="button" data-planner-share>${icon('share', 16)} 分享</button>
@@ -742,7 +873,143 @@ function openImportSheet() {
 
 /* ------------------------------ 事件绑定 ------------------------------ */
 
+function placeHeroAtCell(heroId, cell) {
+  const champion = championOf(heroId);
+  if (!champion) return;
+  if (board.units.some((u) => u.cell === cell)) {
+    showToast('这个格子已经有英雄了，可以选择其他空位', { tone: 'warn' });
+    return;
+  }
+  const res = addUnitToBoard(board, heroId, cats());
+  if (!res.added) {
+    showToast(res.reason === 'full' ? `最多 ${MAX_UNITS} 人口` : res.reason === 'duplicate' ? '这位英雄已经在阵容里了' : '无法上阵', { tone: 'warn' });
+    return;
+  }
+  let next = res.board;
+  const placed = next.units.find((u) => u.id === heroId);
+  if (placed && placed.cell !== cell) next = moveUnit(next, heroId, cell);
+  board = next;
+  moveMode = null;
+  selectedTrayHero = null;
+  saveDraft();
+  repaint();
+  showToast(`已上阵 ${champion.name || '英雄'}`);
+}
+
+function equipTrayItemToUnit(unit, itemId) {
+  const item = state.itemById.get(itemId);
+  if (!unit || !item) return;
+  if ((unit.items || []).includes(itemId)) {
+    showToast('这位英雄已经装备了这件装备', { tone: 'warn' });
+    return;
+  }
+  if ((unit.items || []).length >= MAX_ITEMS) {
+    showToast(`装备已满 ${MAX_ITEMS} 件，请点击英雄调整已装备槽`, { tone: 'warn' });
+    return;
+  }
+  unit.items = [...(unit.items || []), itemId];
+  selectedTrayItem = null;
+  saveDraft();
+  repaint();
+  showToast(`已为 ${championOf(unit.id)?.name || '英雄'} 装备 ${item.name || '装备'}`);
+}
+
+function cleanupTrayDrag() {
+  window.removeEventListener('pointermove', handleTrayPointerMove);
+  window.removeEventListener('pointerup', handleTrayPointerUp);
+  window.removeEventListener('pointercancel', handleTrayPointerCancel);
+  if (dragState?.ghost) dragState.ghost.remove();
+  if (dragState?.tile) dragState.tile.classList.remove('is-dragging');
+  document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+  document.body.classList.remove('is-planner-dragging');
+  dragState = null;
+}
+
+function handleTrayPointerDown(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  if (event.target.closest('input, select, textarea, a')) return;
+  const tile = event.target.closest('[data-tray-hero],[data-tray-item]');
+  if (!tile) return;
+  event.preventDefault();
+  cleanupTrayDrag();
+  dragState = {
+    pointerId: event.pointerId,
+    x0: event.clientX,
+    y0: event.clientY,
+    heroId: tile.dataset.trayHero || null,
+    itemId: tile.dataset.trayItem || null,
+    tile,
+    started: false,
+    ghost: null,
+  };
+  window.addEventListener('pointermove', handleTrayPointerMove, { passive: false });
+  window.addEventListener('pointerup', handleTrayPointerUp);
+  window.addEventListener('pointercancel', handleTrayPointerCancel);
+}
+
+function handleTrayPointerMove(event) {
+  const d = dragState;
+  if (!d || event.pointerId !== d.pointerId) return;
+  const dx = event.clientX - d.x0;
+  const dy = event.clientY - d.y0;
+  if (!d.started) {
+    if (Math.hypot(dx, dy) < 7) return;
+    d.started = true;
+    suppressTrayClickUntil = Date.now() + 220;
+    d.tile.classList.add('is-dragging');
+    d.ghost = document.createElement('div');
+    d.ghost.className = 'planner-drag-ghost';
+    if (d.heroId) {
+      const ch = championOf(d.heroId);
+      d.ghost.innerHTML = `<img src="${esc(ch?.asset || '')}" alt="">`;
+    } else {
+      d.ghost.innerHTML = itemIcon(d.itemId, { size: 42 });
+    }
+    document.body.appendChild(d.ghost);
+    document.body.classList.add('is-planner-dragging');
+  }
+  event.preventDefault();
+  d.ghost.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`;
+  document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  const cellEl = under?.closest?.('[data-planner-cell]');
+  if (cellEl) {
+    const cell = Number(cellEl.dataset.plannerCell);
+    const occupied = board.units.some((u) => u.cell === cell);
+    const compatible = d.heroId ? !occupied : occupied;
+    if (compatible) cellEl.classList.add('is-drop-hover');
+  }
+}
+
+function handleTrayPointerUp(event) {
+  const d = dragState;
+  if (!d || event.pointerId !== d.pointerId) return;
+  const started = d.started;
+  const heroId = d.heroId;
+  const itemId = d.itemId;
+  const under = started ? document.elementFromPoint(event.clientX, event.clientY) : null;
+  const cellEl = under?.closest?.('[data-planner-cell]');
+  cleanupTrayDrag();
+  if (!started) return;
+  suppressTrayClickUntil = Date.now() + 220;
+  if (!cellEl) return;
+  const cell = Number(cellEl.dataset.plannerCell);
+  if (heroId) {
+    placeHeroAtCell(heroId, cell);
+  } else if (itemId) {
+    const unit = board.units.find((u) => u.cell === cell);
+    if (!unit) showToast('请把装备拖到已上阵英雄上', { tone: 'warn' });
+    else equipTrayItemToUnit(unit, itemId);
+  }
+}
+
+function handleTrayPointerCancel(event) {
+  if (!dragState || event.pointerId !== dragState.pointerId) return;
+  cleanupTrayDrag();
+}
+
 async function handlePageClick(event) {
+  if (Date.now() < suppressTrayClickUntil) return;
   const page = event.currentTarget;
   const cellEl = event.target.closest('[data-planner-cell]');
   if (cellEl) {
@@ -757,15 +1024,61 @@ async function handlePageClick(event) {
       return;
     }
     const occupant = board.units.find((u) => u.cell === cell);
-    if (occupant) openUnitEditor(occupant.id);
-    else openChampionPicker({ cell });
+    if (occupant) {
+      if (selectedTrayItem) equipTrayItemToUnit(occupant, selectedTrayItem);
+      else openUnitEditor(occupant.id);
+    } else if (selectedTrayHero) {
+      placeHeroAtCell(selectedTrayHero, cell);
+    } else {
+      showToast('从英雄池拖动英雄到空位，或先点选一个英雄再点空位');
+    }
     return;
   }
-  const btn = event.target.closest('[data-planner-add],[data-planner-from-comp],[data-planner-save],[data-planner-share],[data-planner-import],[data-planner-clear],[data-planner-cancel-move],[data-planner-reseed],[data-planner-suggest],[data-planner-load-match],[data-planner-load-saved],[data-planner-delete-saved]');
+  const trayTab = event.target.closest('[data-tray-mode]');
+  if (trayTab) {
+    const nextMode = trayTab.dataset.trayMode === 'items' ? 'items' : 'champions';
+    if (nextMode !== trayMode) {
+      trayMode = nextMode;
+      trayQuery = '';
+      trayCost = 'all';
+      selectedTrayHero = null;
+      selectedTrayItem = null;
+      repaint();
+    }
+    return;
+  }
+  const trayCostBtn = event.target.closest('[data-tray-cost]');
+  if (trayCostBtn) {
+    trayCost = trayCostBtn.dataset.trayCost === 'all' ? 'all' : Number(trayCostBtn.dataset.trayCost);
+    selectedTrayHero = null;
+    repaint();
+    return;
+  }
+  const trayTile = event.target.closest('[data-tray-hero],[data-tray-item]');
+  if (trayTile) {
+    if (trayTile.dataset.trayHero) {
+      selectedTrayHero = selectedTrayHero === trayTile.dataset.trayHero ? null : trayTile.dataset.trayHero;
+      selectedTrayItem = null;
+      repaint();
+      if (selectedTrayHero) showToast(`已选中 ${championOf(selectedTrayHero)?.name || '英雄'}，点击棋盘空位放置（也可直接拖动）`);
+    } else if (trayTile.dataset.trayItem) {
+      selectedTrayItem = selectedTrayItem === trayTile.dataset.trayItem ? null : trayTile.dataset.trayItem;
+      selectedTrayHero = null;
+      repaint();
+      if (selectedTrayItem) showToast('已选中装备，点击已上阵英雄即可装备（也可直接拖动）');
+    }
+    return;
+  }
+  const btn = event.target.closest('[data-planner-from-comp],[data-planner-save],[data-planner-share],[data-planner-import],[data-planner-clear],[data-planner-cancel-move],[data-planner-reseed],[data-planner-orientation],[data-planner-suggest],[data-planner-load-match],[data-planner-load-saved],[data-planner-delete-saved]');
   if (!btn) return;
-  if (btn.hasAttribute('data-planner-add')) {
+  if (btn.hasAttribute('data-planner-orientation')) {
     updateBoardName();
-    openChampionPicker();
+    landscapeMode = !landscapeMode;
+    rememberLandscape();
+    applyDeviceOrientation(landscapeMode ? 'landscape' : 'portrait');
+    repaint();
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    showToast(landscapeMode ? '已切换横屏布局，向下滑动仍可查看羁绊、匹配与阵容板' : '已切回竖屏布局');
     return;
   }
   if (btn.hasAttribute('data-planner-from-comp')) {
@@ -848,6 +1161,14 @@ function bind(root) {
   const page = root.querySelector('.planner-view');
   if (!page) return;
   page.addEventListener('click', handlePageClick);
+  page.addEventListener('pointerdown', handleTrayPointerDown);
+  const traySearch = page.querySelector('#planner-tray-search');
+  if (traySearch) {
+    traySearch.addEventListener('input', () => {
+      trayQuery = traySearch.value;
+      paintTrayList();
+    });
+  }
   const nameInput = page.querySelector('#planner-name');
   if (nameInput) {
     nameInput.addEventListener('input', () => {
@@ -875,9 +1196,21 @@ export function renderPlanner(route) {
 export function mountPlanner(root) {
   rootRef = root;
   bind(root);
+  if (landscapeMode) applyDeviceOrientation('landscape');
 }
 
 export function resetPlannerForRoute(route) {
   initializedFor = route.key;
   setInitialBoard(route);
+}
+
+/** 离开阵容工坊时恢复竖屏（仅当用了应用内横屏切换时），避免其他页面保持横屏。 */
+export function leavePlanner() {
+  if (!landscapeMode) return;
+  landscapeMode = false;
+  selectedTrayHero = null;
+  selectedTrayItem = null;
+  cleanupTrayDrag();
+  rememberLandscape();
+  applyDeviceOrientation('portrait');
 }

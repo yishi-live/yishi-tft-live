@@ -6,10 +6,12 @@ import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyStat
 import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.js';
 import { fetchNetwork } from '../api.js';
 
-const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.1.2';
+const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.2.0';
 const UPDATE_REPO = 'yishi-live/yishi-tft-live';
 const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
+const STAR_URL = `https://github.com/${UPDATE_REPO}`;
+let startupPromptShown = false;
 
 function parseVersion(value) {
   return String(value || '0')
@@ -55,6 +57,12 @@ function updateCardHtml() {
       <span class="setting-text"><b>检查更新</b><small>从 GitHub Releases 检查最新版本并获取新 APK</small></span>
       <span class="setting-value">检查 ${icon('chevronRight', 14)}</span>
     </button>
+    <label class="setting-row">
+      <span class="setting-ico">${icon('sparkles', 18)}</span>
+      <span class="setting-text"><b>启动时检查更新</b><small>默认开启：每次启动弹出开屏提示，可勾选「下次不再提示」</small></span>
+      <input type="checkbox" class="switch-input" data-pref-toggle="updateStartupPrompt" ${state.prefs.updateStartupPrompt !== false ? 'checked' : ''}>
+      <span class="switch" aria-hidden="true"></span>
+    </label>
   </section>`;
 }
 
@@ -118,6 +126,20 @@ function plannerCardHtml() {
     <p class="me-card-desc">摆自己的 4×7 站位板、配装备、升星，实时看羁绊与纹章；还能根据手里的英雄匹配最契合的阵容。本机保存、可分享中文站位码。</p>
     <div class="planner-me-stats"><span><b class="num">${savedCount}</b><small>本机阵容板</small></span><span><b>离线可用</b><small>不登录 · 不上传</small></span></div>
     <a class="btn btn-primary full-btn" href="#/planner">${icon('layers', 17)} 打开阵容工坊 ${icon('arrowRight', 14)}</a>
+  </section>`;
+}
+
+function starCardHtml() {
+  const externalAttrs = window.__YISHI_LOCAL_MODE__ ? '' : ' target="_blank" rel="noopener noreferrer"';
+  return `
+  <section class="me-card star-card" aria-labelledby="star-heading">
+    <div class="me-card-head">
+      <div><div class="eyebrow">OPEN SOURCE · GITHUB</div><h2 id="star-heading">喜欢弈势？去 GitHub 点个 Star</h2></div>
+      <span class="star-card-medal" aria-hidden="true">${iconFilled('star', 20)}</span>
+    </div>
+    <p class="me-card-desc">弈势是公开源码的独立项目。点一颗 Star，能让更多人看到它，也方便你关注后续更新与反馈问题。</p>
+    <a class="btn btn-primary full-btn star-cta" href="${STAR_URL}"${externalAttrs} aria-label="去 GitHub 为弈势点 Star">${iconFilled('star', 17)} 去 GitHub 点 Star ${icon('external', 14)}</a>
+    <p class="sheet-note">${icon('info', 13)} 点击后会打开 GitHub 仓库；安装版会交给系统浏览器，不会上传你的设备数据。</p>
   </section>`;
 }
 
@@ -233,6 +255,7 @@ export function renderMe() {
     ${snapshotNotice(state.snapshot)}
     ${profileHtml()}
     ${plannerCardHtml()}
+    ${starCardHtml()}
     ${compareCardHtml()}
     <section class="me-card favorites-card" aria-labelledby="favorites-heading">
       <div class="me-card-head">
@@ -442,7 +465,7 @@ async function openUpdateSheet() {
       <div class="update-actions">
         <a class="btn btn-soft full-btn" href="${esc(RELEASES_PAGE)}"${externalAttrs}>${icon('external', 15)} 打开 GitHub Releases</a>
       </div>
-      <p class="sheet-note">${icon('info', 13)} 检查更新只在你点击时访问 GitHub；不会上传任何设备信息。当前版本 v${esc(APP_VERSION)} 仍可正常使用。</p>`;
+      <p class="sheet-note">${icon('info', 13)} 检查更新与启动开屏提示只读取 GitHub 的公开版本信息，不会上传任何设备信息。当前版本 v${esc(APP_VERSION)} 仍可正常使用。</p>`;
     return;
   }
 
@@ -457,7 +480,7 @@ async function openUpdateSheet() {
   const apkSize = apk && Number(apk.size) > 0 ? `${(Number(apk.size) / 1048576).toFixed(2)} MB` : '';
   const legacyStorage = localMode && isNewerVersion('1.0.3', APP_VERSION);
   const storageNote = !localMode
-    ? '网页 / PWA 版本由电脑上的弈势服务提供；如需脱离电脑使用，请下载 Android APK。检查更新只会在你点击时访问 GitHub。'
+    ? '网页 / PWA 版本由电脑上的弈势服务提供；如需脱离电脑使用，请下载 Android APK。检查更新与启动开屏提示只读取 GitHub 的公开版本信息，不会上传设备信息。'
     : legacyStorage
       ? `数据影响：你当前是 v${APP_VERSION}，升级到 v1.0.3 及之后会更换本地存储源（从 appassets 或随机端口改为 127.0.0.1:47870），旧收藏、对比与偏好不会迁移。请先记录重要收藏，再安装新版；不要先卸载旧版。`
       : 'APK 下载会交给系统浏览器打开。从 v1.0.3 起使用固定回环端口 127.0.0.1:47870，后续同签名覆盖升级会保留本机收藏与偏好；若端口 47870 被其他应用占用而回退随机端口，该次会话的本地状态可能无法保留。安装包不需要电脑或隧道。';
@@ -488,6 +511,81 @@ async function openUpdateSheet() {
     <p class="sheet-note">${icon('info', 13)} ${
       storageNote
     }</p>`;
+}
+
+/**
+ * 启动开屏更新提示。默认开启；勾选「下次不再提示」后写入偏好，可在「我的 → 应用更新」重新开启。
+ * 离线时静默跳过；WebDriver 下的既有自动化默认不弹，专用用例可用 localStorage 标记强制验证。
+ */
+export async function maybePromptStartupUpdate() {
+  if (startupPromptShown) return;
+  if (state.prefs.updateStartupPrompt === false) return;
+  if (navigator.onLine === false) return;
+  if (navigator.webdriver && localStorage.getItem('yishi:v1:test-startup-update') !== '1') return;
+  startupPromptShown = true;
+  openSheet({
+    title: '开屏提示',
+    subtitle: `弈势 v${APP_VERSION} · 启动时自动检查更新`,
+    className: 'update-sheet startup-update-sheet',
+    html: `<div class="share-loading"><span class="spinner"></span>正在检查新版本…</div>`,
+  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  let release = null;
+  let failure = '';
+  try {
+    const res = await fetch(RELEASES_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+      signal: controller.signal,
+    });
+    if (!res.ok) failure = res.status === 403 ? 'GitHub API 暂时限流，请稍后再试，或直接打开 Releases 页面查看。' : `GitHub 返回了 HTTP ${res.status}。`;
+    else release = await res.json();
+  } catch (err) {
+    failure = err?.name === 'AbortError' ? '检查更新超时，请确认网络连接后重试。' : '无法连接 GitHub Releases，请检查网络后重试。';
+  } finally {
+    clearTimeout(timer);
+  }
+  const body = document.querySelector('#sheet-root .startup-update-sheet .sheet-body');
+  if (!body) return;
+  const localMode = Boolean(window.__YISHI_LOCAL_MODE__);
+  const externalAttrs = localMode ? '' : ' target="_blank" rel="noopener noreferrer"';
+  const latestRaw = release ? String(release.tag_name || '').replace(/^v/i, '') : '';
+  const hasUpdate = latestRaw ? isNewerVersion(latestRaw, APP_VERSION) : false;
+  const assets = Array.isArray(release?.assets) ? release.assets : [];
+  const apk = assets.find((a) => /^yishi-tft-android-v.*\.apk$/i.test(a.name || '')) || assets.find((a) => /\.apk$/i.test(a.name || ''));
+  const downloadUrl = safeUpdateUrl(apk?.browser_download_url || release?.html_url);
+  const releaseUrl = safeUpdateUrl(release?.html_url || RELEASES_PAGE);
+  const notes = release ? briefReleaseNotes(release.body) : '';
+  let content = '';
+  if (!release) {
+    content = `<div class="update-state is-error"><span class="update-state-ico">${icon('wifiOff', 22)}</span><div><span class="cat-tag">CHECK FAILED</span><h3>暂时无法检查更新</h3><p>${esc(failure || '网络暂时不可用。')}</p></div></div>
+      <div class="update-actions"><a class="btn btn-soft full-btn" href="${esc(RELEASES_PAGE)}"${externalAttrs}>${icon('external', 15)} 打开 GitHub Releases</a></div>`;
+  } else if (hasUpdate) {
+    const size = apk && Number(apk.size) > 0 ? `${(Number(apk.size) / 1048576).toFixed(2)} MB` : '';
+    content = `<div class="update-state is-new"><span class="update-state-ico">${icon('bolt', 22)}</span><div><span class="cat-tag">发现新版本</span><h3>v${esc(latestRaw)} <small>当前 v${esc(APP_VERSION)}</small></h3><p>${localMode ? '新版本已发布，下载后打开即可覆盖安装。' : '新版本已发布到 GitHub Releases。'}</p></div></div>
+      ${notes ? `<div class="update-notes"><h4>更新内容</h4><p>${esc(notes)}${String(release.body || '').length > 420 ? '…' : ''}</p></div>` : ''}
+      <div class="update-meta"><span>APK ${esc(size || 'Release 资产')}</span><span>${localMode ? 'Android 安装版' : 'Web / PWA'}</span></div>
+      <div class="update-actions"><a class="btn btn-primary full-btn" href="${esc(downloadUrl)}"${externalAttrs}>${icon('download', 17)} 下载新版本 v${esc(latestRaw)}</a><a class="btn btn-soft full-btn" href="${esc(releaseUrl)}"${externalAttrs}>${icon('external', 15)} 查看 Release 详情</a></div>`;
+  } else {
+    content = `<div class="update-state"><span class="update-state-ico">${icon('check', 22)}</span><div><span class="cat-tag">当前已是最新</span><h3>v${esc(APP_VERSION)}</h3><p>启动检查完成，你正在使用最新版本。</p></div></div>
+      <div class="update-actions"><a class="btn btn-primary full-btn" href="#/me" data-startup-go-me>${icon('me', 16)} 去「我的」看看</a></div>`;
+  }
+  body.innerHTML = `${content}
+    <p class="startup-update-guide">${icon('info', 13)} ${localMode ? '安装引导：下载 APK 后点开并按系统提示覆盖安装；同签名会保留本机收藏、偏好与阵容草稿。' : '使用引导：可随时在「我的 → 检查更新」再次查看；Android 用户可下载 APK 离线使用。'}</p>
+    <label class="startup-update-check"><input type="checkbox" id="startup-update-never"> <span>下次不再提示</span></label>
+    <div class="startup-update-actions"><button class="btn btn-soft full-btn" type="button" data-startup-close>稍后再说</button></div>
+    <p class="sheet-note">${icon('info', 13)} 启动检查只读取 GitHub 的公开版本信息；关闭本提示不影响手动检查更新。勾选「下次不再提示」后可在「我的 → 应用更新」重新开启。</p>`;
+  body.addEventListener('change', (event) => {
+    const input = event.target.closest('#startup-update-never');
+    if (!input) return;
+    savePrefs({ updateStartupPrompt: !input.checked });
+    showToast(input.checked ? '已设置：下次启动不再自动弹出' : '已开启：每次启动仍会给出开屏提示');
+  });
+  body.addEventListener('click', (event) => {
+    if (event.target.closest('[data-startup-close]')) closeSheet();
+    else if (event.target.closest('[data-startup-go-me]')) closeSheet();
+  });
 }
 
 export function mountMe(root) {
@@ -526,9 +624,15 @@ export function mountMe(root) {
   root.querySelectorAll('[data-pref-toggle]').forEach((input) => {
     input.addEventListener('change', () => {
       const key = input.dataset.prefToggle;
-      if (key === 'autoRefresh' || key === 'haptics') {
+      if (key === 'autoRefresh' || key === 'haptics' || key === 'updateStartupPrompt') {
         savePrefs({ [key]: input.checked });
-        showToast(key === 'autoRefresh' ? (input.checked ? '已开启自动同步' : '已关闭自动同步，仍可手动刷新') : input.checked ? '已开启触感反馈' : '已关闭触感反馈');
+        showToast(
+          key === 'autoRefresh'
+            ? input.checked ? '已开启自动同步' : '已关闭自动同步，仍可手动刷新'
+            : key === 'haptics'
+              ? input.checked ? '已开启触感反馈' : '已关闭触感反馈'
+              : input.checked ? '已开启启动更新提示' : '已关闭启动更新提示，仍可手动检查更新',
+        );
         if (key === 'haptics' && input.checked) vibrate(8);
         if (key === 'autoRefresh' && input.checked) window.dispatchEvent(new CustomEvent('yishi:check-updates'));
       }

@@ -16,6 +16,7 @@ const DEFAULT_PREFS = {
   autoRefresh: true,
   haptics: true,
   heroSort: 'score',
+  updateStartupPrompt: true,
 };
 
 function cleanPrefs(raw) {
@@ -26,6 +27,7 @@ function cleanPrefs(raw) {
     autoRefresh: p.autoRefresh !== false,
     haptics: p.haptics !== false,
     heroSort: ['score', 'win', 'top4', 'pick', 'avg', 'rising'].includes(p.heroSort) ? p.heroSort : 'score',
+    updateStartupPrompt: p.updateStartupPrompt !== false,
   };
 }
 
