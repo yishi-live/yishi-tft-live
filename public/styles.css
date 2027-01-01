@@ -6790,6 +6790,10 @@ body.is-planner .app-shell {
 .planner-trait-row.is-style-3 { border-left-color: #c7d2e2; }
 .planner-trait-row.is-style-5 { border-left-color: var(--amber); }
 .planner-trait-row.is-style-4 { border-left-color: var(--violet); }
+.planner-trait-row.is-style-6 {
+  border-left-color: #ff9ad5;
+  background: linear-gradient(90deg, rgba(255, 154, 213, 0.085), rgba(101, 226, 255, 0.03));
+}
 .planner-trait-row.is-inactive { opacity: 0.72; }
 .planner-trait-ico {
   flex: 0 0 auto;
@@ -6841,6 +6845,7 @@ body.is-planner .app-shell {
 .planner-trait-row.is-style-5 .planner-trait-line small { color: var(--amber); }
 .planner-trait-row.is-style-3 .planner-trait-line small { color: #dce5f2; }
 .planner-trait-row.is-style-4 .planner-trait-line small { color: var(--violet); }
+.planner-trait-row.is-style-6 .planner-trait-line small { color: #ffbfe2; }
 .planner-trait-row.is-style-1 .planner-trait-line small { color: #d5a27c; }
 .planner-trait-bar {
   display: block;
@@ -6859,6 +6864,7 @@ body.is-planner .app-shell {
 .planner-trait-row.is-style-5 .planner-trait-bar i { background: var(--amber); }
 .planner-trait-row.is-style-3 .planner-trait-bar i { background: #c7d2e2; }
 .planner-trait-row.is-style-4 .planner-trait-bar i { background: var(--violet); }
+.planner-trait-row.is-style-6 .planner-trait-bar i { background: linear-gradient(90deg, #ff9ad5, #ffc75a, #65e2ff); }
 .planner-trait-row.is-style-1 .planner-trait-bar i { background: #c98b5a; }
 .planner-trait-sub {
   display: flex;

@@ -1,8 +1,8 @@
-﻿# 弈势 Android 独立安装包（技术说明）
+# 弈势 Android 独立安装包（技术说明）
 
-本目录是「弈势」的 Android 原生外壳与构建源码。当前产物在 [`../dist/yishi-tft-android-v1.1.0.apk`](../dist/yishi-tft-android-v1.1.0.apk)（4.67 MB，`com.yishi.tft`，versionName 1.1.0，versionCode 6）。
+本目录是「弈势」的 Android 原生外壳与构建源码。当前产物在 [`../dist/yishi-tft-android-v1.1.1.apk`](../dist/yishi-tft-android-v1.1.1.apk)（4.67 MB，`com.yishi.tft`，versionName 1.1.1，versionCode 7）。
 
-> **当前 v1.1.0**：在 v1.0.4（检查更新、回环 HTTP 资源服务/固定端口 47870、启动看门狗与加载失败原生提示、系统浏览器外链、数据影响提示、origin 重校验与机器生成元数据）基础上，新增**阵容工坊**——4×7 交互站位板、升星/3 件装备、实时羁绊（含 22 枚纹章 +1）、补羁绊建议、手牌匹配、本机保存与中文 YS1 校验站位码；全部离线计算，不新增权限/网络请求。阵容工坊源码在 `public/js/planner-core.js` 与 `public/js/views/planner.js`，打包进 `apk.js`。详见项目根 README 与 [竞品调研文档](../docs/COMPETITIVE-RESEARCH.md)。  
+> **当前 v1.1.1**：在 v1.0.4（检查更新、回环 HTTP 资源服务/固定端口 47870、启动看门狗与加载失败原生提示、系统浏览器外链、数据影响提示、origin 重校验与机器生成元数据）基础上，新增**阵容工坊**——4×7 交互站位板、升星/3 件装备、实时羁绊（含 22 枚纹章 +1）、补羁绊建议、手牌匹配、本机保存与中文 YS1 校验站位码；全部离线计算，不新增权限/网络请求。阵容工坊源码在 `public/js/planner-core.js` 与 `public/js/views/planner.js`，打包进 `apk.js`。详见项目根 README 与 [竞品调研文档](../docs/COMPETITIVE-RESEARCH.md)。  
 > **v1.0.1 安全重发**：v1.0.0 的测试签名密钥与口令已全部作废并从公开内容移除；v1.0.1 起使用同一把新的 4096 位私有密钥（私钥不在仓库/zip 中）。安装过 1.0.0 的设备需先卸载；v1.0.1 可覆盖安装到 v1.0.4，但本地收藏/偏好不会迁移（存储源变更）。
 
 ## 1. 设计目标
@@ -40,7 +40,8 @@
 
 ### 2.1 本地资源源
 
-- **主路径**：`LocalAssetServer` 仅绑定 `127.0.0.1`，**优先固定端口 47870**（被占用时才回退到系统分配的临时端口）；用 Java `ServerSocket` 提供 GET/HEAD：`/`→`www/index.html`，`/apk-data/*`→`assets/apk-data/*`，其余→`assets/www/*`；只读 APK assets，拒绝 `..` 与 NUL 路径，不暴露用户文件。固定端口保证 WebView 的 localStorage 源（`http://127.0.0.1:47870`）跨重启一致；若端口冲突回退随机端口，该次会话的本地状态可能不保留。`networkSecurityConfig` 仅对 `127.0.0.1`/`localhost` 放行明文 HTTP，其他域名强制 HTTPS。WebView 因此使用标准的本地 HTTP 页面加载，主文档、CSS、JS 与图片都不再依赖 `shouldInterceptRequest` 的拦截时机（这是 v1.0.4 针对手机空白页的核心适配）。
+- **主路径**：`LocalAssetServer` 仅绑定 `127.0.0.1`，**优先固定端口 47870**（被占用时才回退到系统分配的临时端口）；用 Java `ServerSocket` 提供 GET/HEAD：`/`→`www/index.html`，`/apk-data/*`→`assets/apk-data/*`，其余→`assets/www/*`；只读安装包内置资源，拒绝 `..` 与 NUL 路径，不暴露用户文件。固定端口保证 WebView 的 localStorage 源（`http://127.0.0.1:47870`）跨重启一致；若端口冲突回退随机端口，该次会话的本地状态可能不保留。`networkSecurityConfig` 仅对 `127.0.0.1`/`localhost` 放行明文 HTTP，其他域名强制 HTTPS。WebView 因此使用标准的本地 HTTP 页面加载，主文档、CSS、JS 与图片都不再依赖 `shouldInterceptRequest` 的拦截时机（这是 v1.0.4 针对手机空白页的核心适配）。
+- **v1.1.1 真机修复（资源读取双通道）**：华为 nova 16 SE / HarmonyOS 7 上真机反馈显示 WebView 只出现 `资源不存在` 404（`LocalAssetServer` 的 `assets.open("www/index.html")` 抛 IOException，但 APK 内确实存在 `assets/www/index.html`）。v1.1.1 起 `LocalAssetServer` 拿到 `getApplicationInfo().sourceDir`，**先用 `java.util.zip.ZipFile` 直接读取安装包内 `assets/<path>`，再回退 `AssetManager`**，两条都失败才返回 404；看门狗对话框会追加最近失败资源与当前 WebView URL 作为诊断，不再只有固定建议。该修复需要真机验证；**v1.1.0 已撤回**（Release/tag 删除），请使用 v1.1.1。
 - **兼容回退**：旧 `https://appassets.androidplatform.net/` 虚拟源及 `shouldInterceptRequest` 仍保留；只有回环服务启动失败时才使用。
 - 本地源响应头：`Content-Type`（按扩展名）、`Content-Length`、`Cache-Control: no-cache`、`X-Content-Type-Options: nosniff`；HTML 额外带 CSP；不访问外网。
 - APK 内 `index.html` 的 CSP：
@@ -78,10 +79,10 @@
 - **检查更新**：`public/js/views/me.js` 在“我的 → 应用更新”增加「检查更新」项目；点击时请求 `https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest`（CSP 已放行、GitHub API 自带 CORS），用内置 `__YISHI_VERSION__` 与 `tag_name` 做数值比较；有新版本展示说明/APK 大小/下载入口，无更新展示当前已是最新，失败或限流展示原因与 Releases 链接。网页版与 APK 共用组件，分别显示各自文案；未点击不访问 GitHub，不上传设备信息。
 - **升级数据影响提示**：检查更新弹层不再写“覆盖安装会保留收藏与偏好”。当前版本 < v1.0.3（旧 `appassets` 或随机端口存储源）升级时显示警告：旧收藏/对比/偏好不会迁移，请先记录重要收藏；v1.0.3+ 显示：固定端口 47870 下正常同签名升级会保留，若端口被占用回退随机端口则该次会话不保证。v1.0.4 的弹层代码已包含该分支。
 - **外链**：`LocalClient.shouldOverrideUrlLoading`（含旧 String 重载）对非本机回环 URL 启动 `Intent.ACTION_VIEW` 系统浏览器；设置 `setSupportMultipleWindows(false)` 使 `target=_blank` 同样走该拦截。外部下载/Release 页面不会在 WebView 内加载。
-- **启动看门狗**：`onCreate` 加载后 15 秒与 `onPageFinished` 后 6 秒执行 JS 检查 `window.__YISHI_BOOTED__ === true` / `.boot-error-card` / 可见 `#tabbar` 且 body 已应用样式。若未通过则弹出原生 AlertDialog：“页面加载遇到问题”（更新 Android System WebView、重新加载、退出）。失败不会再是无提示的深色空白页。
+- **启动看门狗**：`onCreate` 加载后 15 秒与 `onPageFinished` 后 6 秒执行 JS 检查 `window.__YISHI_BOOTED__ === true` / `.boot-error-card` / 可见 `#tabbar` 且 body 已应用样式。若未通过则弹出原生 AlertDialog：“页面加载遇到问题”（更新 Android System WebView、重新加载、退出），并附带 `LocalAssetServer.lastFailure()` 与当前 URL 的诊断行。失败不会再是无提示的深色空白页。
 - **APK 版本注入**：`scripts/build-client.mjs` 与 `scripts/build-apk-web.mjs` 把 `__YISHI_VERSION__` 定义为 `package.json` 的 version；`apk-src/api.js` 的 status 同时返回 `appVersion`。
 - **进程恢复**：`MainActivity.onCreate` 不再调用 `restoreState` 跳过 `loadUrl`；即使系统保存的旧状态指向上一次随机端口或 `appassets` 源，也会重新加载本次 `LocalAssetServer.indexUrl()`，避免恢复出失效 origin 导致白屏，“重新加载”也总是重试当前服务。
-- **发布元数据单一来源**：`scripts/release-metadata.mjs` 读取 `package.json`、`dist/apk-info.json`、实际 APK 与 zip，校验大小/SHA-256 后生成 `dist/release-metadata.json`；发布正文的校验值以该 JSON 为准。
+- **发布元数据单一来源**：`scripts/release-metadata.mjs` 读取 `package.json`、`dist/apk-info.json` 与实际 APK，校验大小/SHA-256 后生成 `dist/release-metadata.json`；**zip 自身校验值不写入包内 metadata（避免自引用）**，由发布脚本从实际 zip 计算后写入 Release 正文；`scripts/verify-release-archive.py` 校验 zip 与 tag 树逐文件 git blob 一致及包内 metadata/APK 一致。
 
 ## 3. 源码目录
 
@@ -141,14 +142,14 @@ node scripts/build-apk.mjs
 5. `java -cp lib/d8.jar com.android.tools.r8.D8 --release --lib android.jar --min-api 24 --output build/dex build/classes/**/*.class`。
 6. `jar ufM build/unsigned.apk -C build/dex classes.dex`。
 7. `zipalign -f 4 unsigned.apk aligned.apk`。
-8. `java -jar lib/apksigner.jar sign --ks "$YISHI_KEYSTORE_PATH" --ks-key-alias yishi --ks-pass env:YISHI_KEYSTORE_PASS --key-pass env:YISHI_KEYSTORE_PASS --out dist/yishi-tft-android-v1.1.0.apk aligned.apk`（构建脚本会自动传入密钥与口令，并在日志中隐去口令）。
+8. `java -jar lib/apksigner.jar sign --ks "$YISHI_KEYSTORE_PATH" --ks-key-alias yishi --ks-pass env:YISHI_KEYSTORE_PASS --key-pass env:YISHI_KEYSTORE_PASS --out dist/yishi-tft-android-v1.1.1.apk aligned.apk`（构建脚本会自动传入密钥与口令，并在日志中隐去口令）。
 9. 校验：`apksigner verify --verbose --print-certs`、`zipalign -c -v 4`、`aapt2 dump badging`，写 `dist/apk-info.json` 与 `.sha256`。
 
 ### 4.3 签名信息
 
 - **私钥位置**：由维护者私有保管，**不在仓库、不在 zip**；仓库只公开证书指纹。发布构建通过 `YISHI_KEYSTORE_PATH` / `YISHI_KEYSTORE_PASS`（或 `.secrets/` 与 `keystore-password.txt`，均已 gitignore）提供；任何情况下都不要提交私钥、口令或含口令的日志。
 - 密钥算法：RSA 4096，有效期 10000 天；别名 `yishi`；证书 DN：`CN=Yishi, OU=Mobile, O=Yishi, L=Unknown, ST=Unknown, C=CN`。
-- **证书 SHA-256（v1.0.1 起，当前 v1.1.0 同密钥）**：`2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b`。
+- **证书 SHA-256（v1.0.1 起，当前 v1.1.1 同密钥）**：`2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b`。
 - 签名方案：APK Signature Scheme v2 + v3（`v1 false`，minSdk 24 无需 JAR 签名）。
 - **旧密钥已作废**：v1.0.0 的公开测试密钥（证书 `8431acb6…612a`）及其 v1.0.0 Release/tag 已删除/替换，不再用于任何新包。由于换证，从旧 1.0.0 升级需先卸载重装。
 - **保留密钥**：未来重打包并提升 versionCode 后可覆盖升级；丢失私钥只能卸载重装。该密钥仅用于自签名侧载分发，不应用于敏感数据；公开上架请自行评估并另建正式发布密钥。
@@ -160,7 +161,7 @@ node scripts/build-apk.mjs
 - `scripts/build-apk.mjs` 的 `VERSION_NAME`、`VERSION_CODE`；
 - `android/AndroidManifest.xml` 的 `android:versionCode`、`android:versionName`。
 
-确保通过环境变量使用同一把私有发布密钥，运行 `node scripts/build-apk.mjs`，产物与 `dist/apk-info.json` 即更新。当前版本为 `1.1.0` / `versionCode 6`。
+确保通过环境变量使用同一把私有发布密钥，运行 `node scripts/build-apk.mjs`，产物与 `dist/apk-info.json` 即更新。当前版本为 `1.1.1` / `versionCode 7`。
 
 ## 5. 已做的验证
 
@@ -172,7 +173,7 @@ node scripts/build-apk.mjs
 | APK 打包完整性（Python zipfile `testzip()`） | `None`（无损坏条目）；427 个条目；含 `res/xml/network_security_config.xml` |
 | `zipalign -c -v 4` | 通过 |
 | `apksigner verify --verbose --print-certs` | Verifies；v2=true、v3=true；单签名者证书 SHA-256 与文档一致 |
-| `aapt2 dump badging` / `dump xmltree` | package `com.yishi.tft`、versionCode 6/1.1.0、minSdk 24、targetSdk 34、label 弈势、launchable `.MainActivity`、仅 INTERNET/ACCESS_NETWORK_STATE、networkSecurityConfig 已设（仅回环明文）、exported=true、portrait |
+| `aapt2 dump badging` / `dump xmltree` | package `com.yishi.tft`、versionCode 7/1.1.1、minSdk 24、targetSdk 34、label 弈势、launchable `.MainActivity`、仅 INTERNET/ACCESS_NETWORK_STATE、networkSecurityConfig 已设（仅回环明文）、exported=true、portrait |
 | APK 内文件 | `assets/www/{index.html,styles.css,apk.js}`、384 张素材 + 字体/图标、`assets/apk-data/catalog.json` + 12 种子、`classes.dex`；无 node_modules/测试/日志/公网分享文件 |
 | `tests/apk-web.e2e.mjs`（Playwright 模拟 APK WebView、本机 HTTP 资源与 CORS 转发） | **9 项全部通过**：① 离线种子首屏约 0.2 秒、本地模式、无 SW；② 后台直连刷新成功（触发 9 次 MetaTFT 请求并广播更新）；③ 7 天 × 钻石+ 筛选切换 + 后台刷新；④ 单英雄三件套 & 近 7 日走势直连通过；⑤ 上游不可用 503 时回退种子并保留数据；⑥ APK 分享/我的页应用模式；⑦ **检查更新**（mock GitHub Releases 展示 v9.9.9、更新说明与 APK 下载链接，调用 1 次）；⑧ **阵容工坊**（4×7 棋盘、搜索上阵、实时羁绊、本机保存离线可用）；⑨ 无页面异常、无阻断性控制台错误 |
 | 真机 / 模拟器实装 | **未执行**：当前环境无 ADB/真机、没有可用硬件加速模拟器；请按下面的真机检查清单验证。 |

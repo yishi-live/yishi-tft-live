@@ -52,39 +52,68 @@ function currentBoardName() {
   return String(board.name || '').trim().slice(0, 30);
 }
 
+function applySourceRoute(route) {
+  const c = cats();
+  const params = route?.params || {};
+  if (params.code) {
+    try {
+      const decoded = decodeBoard(params.code, c);
+      return {
+        board: decoded,
+        note: { tone: 'ok', text: `已从站位码载入「${decoded.name}」；可继续调整，记得保存到本机。` },
+      };
+    } catch (err) {
+      return { board: null, note: { tone: 'warn', text: `无法载入分享的站位码：${err?.message || '格式错误'}` } };
+    }
+  }
+  if (params.compId) {
+    const comp = state.snapshot?.comps?.find((c0) => c0.id === params.compId);
+    if (comp) {
+      return {
+        board: boardFromComp(comp, c),
+        note: {
+          tone: 'ok',
+          text: `已从「${comp.title}」带入英雄、核心装备与推荐星级；站位按近战/远程自动排，可自行调整。`,
+        },
+      };
+    }
+    return { board: null, note: { tone: 'warn', text: '没有找到对应阵容（可能已随版本/筛选范围变化），已为你打开空白阵容板。' } };
+  }
+  return null;
+}
+
 function setInitialBoard(route) {
   const c = cats();
   moveMode = null;
   initialNote = null;
   const params = route?.params || {};
-  if (params.code) {
-    try {
-      board = decodeBoard(params.code, c);
-      initialNote = { tone: 'ok', text: `已从站位码载入「${board.name}」；可继续调整，记得保存到本机。` };
-      savePlannerDraft(board);
-    } catch (err) {
-      board = emptyBoard();
-      initialNote = { tone: 'warn', text: `无法载入分享的站位码：${err?.message || '格式错误'}` };
-    }
-    return;
-  }
-  if (params.compId) {
-    const comp = state.snapshot?.comps?.find((c0) => c0.id === params.compId);
-    if (comp) {
-      board = boardFromComp(comp, c);
-      initialNote = {
-        tone: 'ok',
-        text: `已从「${comp.title}」带入英雄、核心装备与推荐星级；站位按近战/远程自动排，可自行调整。`,
-      };
-      savePlannerDraft(board);
-    } else {
-      board = emptyBoard();
-      initialNote = { tone: 'warn', text: '没有找到对应阵容（可能已随版本/筛选范围变化），已为你打开空白阵容板。' };
-    }
-    return;
-  }
   const stored = loadPlannerStore();
   const draft = stored.draft ? sanitizeBoard(stored.draft, c) : null;
+  // 带参数的入口（阵容详情带入 / 分享码深链）只“首次应用”URL 参数；
+  // 同一个 URL 刷新时优先恢复草稿，避免未点保存的编辑被原阵容/原分享码覆盖。
+  if (params.code || params.compId) {
+    if (stored.sourceKey === route.key && draft && draft.units.length) {
+      board = draft;
+      initialNote = {
+        tone: 'ok',
+        text: params.compId
+          ? '已恢复你上次编辑的草稿；要回到最初带入的阵容，请点下方「重新载入原阵容」。'
+          : '已恢复你上次编辑的草稿；要回到最初的分享内容，请点下方「重新载入分享码」。',
+      };
+      return;
+    }
+    const applied = applySourceRoute(route);
+    if (applied) {
+      initialNote = applied.note;
+      if (applied.board) {
+        board = applied.board;
+        savePlannerDraft(board, route.key);
+      } else {
+        board = emptyBoard();
+      }
+      return;
+    }
+  }
   // 草稿保留原已保存阵容的 id：返回阵容工坊后继续编辑并点「保存」会更新同一套，而不是复制一份
   board = draft && draft.units.length ? draft : emptyBoard();
 }
@@ -268,6 +297,11 @@ function renderPlannerPage() {
           <button class="btn btn-soft" type="button" data-planner-save>${icon('book', 16)} 保存</button>
           <button class="btn btn-soft" type="button" data-planner-share>${icon('share', 16)} 分享</button>
           <button class="btn btn-ghost" type="button" data-planner-import>${icon('download', 16)} 导入码</button>
+          ${
+            currentRoute?.params?.code || currentRoute?.params?.compId
+              ? `<button class="btn btn-ghost" type="button" data-planner-reseed>${icon('refresh', 16)} ${currentRoute?.params?.code ? '重新载入分享码' : '重新载入原阵容'}</button>`
+              : ''
+          }
           <button class="btn btn-ghost-danger" type="button" data-planner-clear ${board.units.length ? '' : 'disabled'}>${icon('trash', 16)} 清空</button>
         </div>
       </section>
@@ -365,6 +399,35 @@ async function shareCurrent() {
   }
   const ok = await copyText(text);
   showToast(ok ? '阵容摘要与站位码已复制，去粘贴分享吧' : '复制失败，可点「导入码」旁的分享码手动复制', { tone: ok ? 'default' : 'warn' });
+}
+
+/** 显式重新带入 URL 对应的原阵容 / 原分享码（草稿优先，只有用户确认后才覆盖）。 */
+async function reseedCurrentSource() {
+  if (!currentRoute) return;
+  const isCode = Boolean(currentRoute.params?.code);
+  const isComp = Boolean(currentRoute.params?.compId);
+  if (!isCode && !isComp) return;
+  const label = isCode ? '重新载入分享码' : '重新载入原阵容';
+  const ok = await confirmSheet({
+    title: `${label}？`,
+    message: isCode
+      ? '当前草稿会被替换为这条分享码最初的内容；已保存到「我的阵容板」的阵容不受影响。'
+      : '当前草稿会被替换为这份阵容刚带入时的英雄、装备与站位；已保存到「我的阵容板」的阵容不受影响。',
+    confirmLabel: label,
+  });
+  if (!ok) return;
+  const applied = applySourceRoute(currentRoute);
+  if (applied?.board) {
+    board = applied.board;
+    moveMode = null;
+    initialNote = applied.note;
+    savePlannerDraft(board, currentRoute.key);
+    repaint();
+    showToast(isCode ? '已重新载入分享码' : '已重新载入原阵容');
+  } else {
+    initialNote = applied?.note || { tone: 'warn', text: '无法重新载入原始内容' };
+    repaint();
+  }
 }
 
 async function replaceWithBoard(next, { confirmText = '当前棋盘上的未保存修改会被替换，已保存的阵容不受影响。' } = {}) {
@@ -473,9 +536,9 @@ function openUnitEditor(unitId) {
   const itemsHtml = Array.from({ length: MAX_ITEMS }, (_, i) => {
     const itemId = unit.items[i];
     if (itemId) {
-      return `<div class="planner-slot is-filled"><button type="button" class="planner-slot-item" data-open-item-pick="${esc(unitId)}" aria-label="更换第 ${i + 1} 件装备：${esc(state.itemById.get(itemId)?.name || itemId)}">${itemIcon(itemId, { size: 38 })}</button><button type="button" class="planner-slot-x" data-remove-unit-item="${i}" aria-label="移除装备 ${esc(state.itemById.get(itemId)?.name || '')}">${icon('close', 12)}</button></div>`;
+      return `<div class="planner-slot is-filled"><button type="button" class="planner-slot-item" data-open-item-pick="${esc(unitId)}" data-item-slot="${i}" aria-label="更换第 ${i + 1} 件装备：${esc(state.itemById.get(itemId)?.name || itemId)}">${itemIcon(itemId, { size: 38 })}</button><button type="button" class="planner-slot-x" data-remove-unit-item="${i}" aria-label="移除装备 ${esc(state.itemById.get(itemId)?.name || '')}">${icon('close', 12)}</button></div>`;
     }
-    return `<button type="button" class="planner-slot" data-open-item-pick="${esc(unitId)}" aria-label="为 ${esc(champion.name)} 添加第 ${i + 1} 件装备">${icon('plus', 17)}<span>装备</span></button>`;
+    return `<button type="button" class="planner-slot" data-open-item-pick="${esc(unitId)}" data-item-slot="${i}" aria-label="为 ${esc(champion.name)} 添加第 ${i + 1} 件装备">${icon('plus', 17)}<span>装备</span></button>`;
   }).join('');
   openSheet({
     title: `${champion.name} · ${glyphStars(unit.star)}`,
@@ -502,8 +565,9 @@ function openUnitEditor(unitId) {
           repaint();
           return;
         }
-        if (event.target.closest('[data-open-item-pick]')) {
-          openItemPicker(unitId);
+        const pickSlot = event.target.closest('[data-open-item-pick]');
+        if (pickSlot) {
+          openItemPicker(unitId, Number(pickSlot.dataset.itemSlot));
           return;
         }
         const removeItem = event.target.closest('[data-remove-unit-item]');
@@ -537,14 +601,19 @@ function openUnitEditor(unitId) {
   });
 }
 
-function openItemPicker(unitId) {
+function openItemPicker(unitId, slotIndex = null) {
   const unit = unitById(unitId);
   const champion = championOf(unitId);
   if (!unit || !champion) return;
+  const slot = Number.isInteger(slotIndex) && slotIndex >= 0 && slotIndex < MAX_ITEMS ? slotIndex : null;
+  const replacing = slot !== null && slot < unit.items.length;
+  const currentItemId = replacing ? unit.items[slot] : null;
   let query = '';
   openSheet({
     title: `为 ${champion.name} 选择装备`,
-    subtitle: `已装备 ${unit.items.length}/${MAX_ITEMS} · 点击装备可更换或添加`,
+    subtitle: replacing
+      ? `正在更换第 ${slot + 1} 件装备（当前：${state.itemById.get(currentItemId)?.name || '—'}）· 选择后替换`
+      : `已装备 ${unit.items.length}/${MAX_ITEMS} · 点击装备添加到此英雄`,
     className: 'planner-pick-sheet',
     html: `<div class="planner-picker">
       <label class="search-box" for="planner-item-search">${icon('search', 17)}<input id="planner-item-search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="搜索装备名称…" aria-label="搜索装备"></label>
@@ -562,12 +631,14 @@ function openItemPicker(unitId) {
         list.innerHTML = items.length
           ? items
               .map((it) => {
-                const taken = unit.items.includes(it.id);
-                const full = unit.items.length >= MAX_ITEMS && !taken;
-                return `<button type="button" class="planner-pick-row" data-pick-item="${esc(it.id)}" ${taken || full ? 'disabled' : ''}>
+                const usedElsewhere = unit.items.some((id, idx) => id === it.id && idx !== slot);
+                const isCurrent = replacing && it.id === currentItemId;
+                const full = !replacing && unit.items.length >= MAX_ITEMS;
+                const disabled = isCurrent || usedElsewhere || full;
+                return `<button type="button" class="planner-pick-row" data-pick-item="${esc(it.id)}" ${disabled ? 'disabled' : ''}>
                   <span class="planner-item-ico">${itemIcon(it.id, { size: 34 })}</span>
                   <span class="planner-pick-text"><b>${esc(it.name || it.id)}</b><small>${esc(CATEGORY_LABELS[it.category] || it.category || '')}${it.composition?.length ? ` · ${esc(it.composition.slice(0, 2).join(' + '))}` : ''}</small></span>
-                  <span class="planner-pick-add">${taken ? '已装备' : full ? '已满 3 件' : `${icon('plus', 15)} 装备`}</span>
+                  <span class="planner-pick-add">${isCurrent ? '当前' : usedElsewhere ? '已装备' : full ? '已满 3 件' : `${icon('plus', 15)} ${replacing ? '替换' : '装备'}`}</span>
                 </button>`;
               })
               .join('')
@@ -581,11 +652,12 @@ function openItemPicker(unitId) {
         const btn = event.target.closest('[data-pick-item]');
         if (!btn || btn.disabled) return;
         const itemId = btn.dataset.pickItem;
-        unit.items.push(itemId);
+        if (replacing) unit.items[slot] = itemId;
+        else unit.items.push(itemId);
         saveDraft();
         close();
         repaint();
-        showToast(`已装备 ${state.itemById.get(itemId)?.name || '装备'}`);
+        showToast(`${replacing ? '已更换为' : '已装备'} ${state.itemById.get(itemId)?.name || '装备'}`);
         setTimeout(() => {
           if (unitById(unitId)) openUnitEditor(unitId);
         }, 0);
@@ -689,7 +761,7 @@ async function handlePageClick(event) {
     else openChampionPicker({ cell });
     return;
   }
-  const btn = event.target.closest('[data-planner-add],[data-planner-from-comp],[data-planner-save],[data-planner-share],[data-planner-import],[data-planner-clear],[data-planner-cancel-move],[data-planner-suggest],[data-planner-load-match],[data-planner-load-saved],[data-planner-delete-saved]');
+  const btn = event.target.closest('[data-planner-add],[data-planner-from-comp],[data-planner-save],[data-planner-share],[data-planner-import],[data-planner-clear],[data-planner-cancel-move],[data-planner-reseed],[data-planner-suggest],[data-planner-load-match],[data-planner-load-saved],[data-planner-delete-saved]');
   if (!btn) return;
   if (btn.hasAttribute('data-planner-add')) {
     updateBoardName();
@@ -716,6 +788,10 @@ async function handlePageClick(event) {
   }
   if (btn.hasAttribute('data-planner-clear')) {
     clearCurrent();
+    return;
+  }
+  if (btn.hasAttribute('data-planner-reseed')) {
+    reseedCurrentSource();
     return;
   }
   if (btn.hasAttribute('data-planner-cancel-move')) {

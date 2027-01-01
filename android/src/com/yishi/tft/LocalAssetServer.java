@@ -18,6 +18,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * 仅供本应用 WebView 使用的回环 HTTP 服务（127.0.0.1，优先固定端口 47870，被占用时才用临时端口）。
@@ -43,13 +45,31 @@ public final class LocalAssetServer {
             "font-src 'self'; base-uri 'self'; form-action 'self'";
 
     private final AssetManager assets;
+    private final String apkPath;
+    private ZipFile apkZip;
+    private volatile String lastFailure = "";
     private ServerSocket serverSocket;
     private ExecutorService pool;
     private volatile boolean running = false;
     private int port = -1;
 
     public LocalAssetServer(AssetManager assets) {
+        this(assets, null);
+    }
+
+    /**
+     * @param apkPath 当前安装包 APK 的绝对路径（ApplicationInfo.sourceDir）。
+     *                读取资源时先直接读 APK zip（绕开个别 ROM 上 AssetManager 压缩资源异常），
+     *                找不到或失败时再回退 AssetManager。
+     */
+    public LocalAssetServer(AssetManager assets, String apkPath) {
         this.assets = assets;
+        this.apkPath = apkPath;
+    }
+
+    /** 最近一次资源读取失败的诊断文本（仅用于加载失败对话框，不出现在正常页面）。 */
+    public String lastFailure() {
+        return lastFailure == null ? "" : lastFailure;
     }
 
     public synchronized int start() throws IOException {
@@ -100,6 +120,15 @@ public final class LocalAssetServer {
         if (pool != null) {
             pool.shutdownNow();
             pool = null;
+        }
+        synchronized (this) {
+            if (apkZip != null) {
+                try {
+                    apkZip.close();
+                } catch (IOException ignored) {
+                }
+                apkZip = null;
+            }
         }
     }
 
@@ -183,20 +212,14 @@ public final class LocalAssetServer {
         }
 
         byte[] body;
-        InputStream input = null;
         try {
-            input = assets.open(assetPath);
-            body = readAll(input);
+            body = readAsset(assetPath);
         } catch (IOException e) {
+            if (lastFailure == null || lastFailure.isEmpty()) {
+                lastFailure = "未能在安装包内读取 " + assetPath + "（" + e.getClass().getSimpleName() + "）";
+            }
             writeText(client, 404, "Not Found", "资源不存在");
             return;
-        } finally {
-            if (input != null) {
-                try {
-                    input.close();
-                } catch (IOException ignored) {
-                }
-            }
         }
 
         String mime = mimeFor(assetPath);
@@ -241,6 +264,65 @@ public final class LocalAssetServer {
         int read;
         while ((read = input.read(buffer)) != -1) out.write(buffer, 0, read);
         return out.toByteArray();
+    }
+
+    /**
+     * 双通道读资源：先 APK zip 直读，再 AssetManager。
+     * 某些 HarmonyOS / WebView 环境出现 assets.open("www/index.html") 失败（页面只显示 404 的“资源不存在”），
+     * 而安装包内 assets/www/index.html 确实存在；APK 直读可规避该问题，也不依赖资源读取线程。
+     */
+    private byte[] readAsset(String assetPath) throws IOException {
+        lastFailure = "";
+        IOException zipError = null;
+        if (apkPath != null) {
+            try {
+                byte[] fromZip = readFromApk(assetPath);
+                if (fromZip != null) return fromZip;
+            } catch (IOException e) {
+                zipError = e;
+            }
+        }
+        InputStream input = null;
+        try {
+            input = assets.open(assetPath);
+            return readAll(input);
+        } catch (IOException e) {
+            if (zipError != null) e.addSuppressed(zipError);
+            lastFailure = "读取安装包资源失败：" + assetPath + "（" + e.getMessage() + "）";
+            throw e;
+        } finally {
+            if (input != null) {
+                try {
+                    input.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private byte[] readFromApk(String assetPath) throws IOException {
+        if (apkPath == null) return null;
+        ZipFile zip = getApkZip();
+        synchronized (zip) {
+            ZipEntry entry = zip.getEntry("assets/" + assetPath);
+            if (entry == null || entry.isDirectory()) return null;
+            InputStream input = zip.getInputStream(entry);
+            try {
+                return readAll(input);
+            } finally {
+                try {
+                    input.close();
+                } catch (IOException ignored) {
+                }
+            }
+        }
+    }
+
+    private ZipFile getApkZip() throws IOException {
+        synchronized (this) {
+            if (apkZip == null) apkZip = new ZipFile(apkPath);
+            return apkZip;
+        }
     }
 
     private static String mimeFor(String path) {

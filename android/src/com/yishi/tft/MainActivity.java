@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Yishi";
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
-    private static final String VERSION = "1.1.0";
+    private static final String VERSION = "1.1.1";
 
     private static final Set<String> ALLOWED_API_HOSTS = new HashSet<>(Arrays.asList(
             "api-hc.metatft.com", "api-hc2.metatft.com", "api.metatft.com"));
@@ -119,7 +119,7 @@ public class MainActivity extends Activity {
         // 仅当本机回环服务无法启动时才退回 appassets 拦截路径。
         String pageUrl = START_URL;
         try {
-            assetServer = new LocalAssetServer(getAssets());
+            assetServer = new LocalAssetServer(getAssets(), getApplicationInfo().sourceDir);
             assetServer.start();
             pageUrl = assetServer.indexUrl();
         } catch (Exception e) {
@@ -215,13 +215,18 @@ public class MainActivity extends Activity {
     private void showBootProblem() {
         if (fallbackDialogShown || isFinishing() || webView == null) return;
         fallbackDialogShown = true;
+        String diagnostic = assetServer == null ? "" : assetServer.lastFailure();
+        String currentUrl = webView.getUrl();
+        if (currentUrl != null && !currentUrl.isEmpty()) diagnostic = (diagnostic.isEmpty() ? "" : diagnostic + "；") + "当前页面：" + currentUrl;
+        String message = "如果应用长时间停在空白页或没有正常显示，可以这样处理：\n\n" +
+                "1. 在系统应用商店更新「Android System WebView」与 Chrome；\n" +
+                "2. 返回应用后点「重新加载」；\n" +
+                "3. 仍不行请卸载后安装最新 APK（应用内「我的 → 检查更新」或 GitHub Releases）。\n\n" +
+                "弈势 Android 版不依赖电脑或隧道，页面、素材与离线种子都在安装包内。" +
+                (diagnostic.isEmpty() ? "" : "\n\n诊断：" + diagnostic);
         new AlertDialog.Builder(this)
                 .setTitle("页面加载遇到问题")
-                .setMessage("如果应用长时间停在空白页或没有正常显示，可以这样处理：\n\n" +
-                        "1. 在系统应用商店更新「Android System WebView」与 Chrome；\n" +
-                        "2. 返回应用后点「重新加载」；\n" +
-                        "3. 仍不行请卸载后安装最新 APK（应用内「我的 → 检查更新」或 GitHub Releases）。\n\n" +
-                        "弈势 Android 版不依赖电脑或隧道，页面、素材与离线种子都在安装包内。")
+                .setMessage(message)
                 .setPositiveButton("重新加载", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {

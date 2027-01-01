@@ -423,7 +423,8 @@ export function boardSummary(board, catalogs) {
 }
 
 export function tierName(style) {
-  return { 1: '铜', 3: '银', 5: '金', 4: '棱彩' }[Number(style)] || '';
+  // CommunityDragon 的 TFT trait style：1=铜、3=银、5=金、6=棱彩、4=独特
+  return { 1: '铜', 3: '银', 5: '金', 6: '棱彩', 4: '独特' }[Number(style)] || '';
 }
 
 /* ------------------------------- 本机保存 ------------------------------- */
@@ -447,21 +448,27 @@ function readRawStore() {
       raw = memoryStore.value;
     }
   }
-  if (!raw) return { version: 1, draft: null, boards: [] };
+  if (!raw) return { version: 1, draft: null, boards: [], sourceKey: null };
   try {
     const parsed = JSON.parse(raw);
     return {
       version: 1,
       draft: parsed?.draft && typeof parsed.draft === 'object' ? parsed.draft : null,
       boards: Array.isArray(parsed?.boards) ? parsed.boards.filter((b) => b && typeof b === 'object').slice(0, 20) : [],
+      sourceKey: typeof parsed?.sourceKey === 'string' ? parsed.sourceKey.slice(0, 520) : null,
     };
   } catch {
-    return { version: 1, draft: null, boards: [] };
+    return { version: 1, draft: null, boards: [], sourceKey: null };
   }
 }
 
 function writeRawStore(store) {
-  const clean = { version: 1, draft: store.draft || null, boards: Array.isArray(store.boards) ? store.boards.slice(0, 20) : [] };
+  const clean = {
+    version: 1,
+    draft: store.draft || null,
+    boards: Array.isArray(store.boards) ? store.boards.slice(0, 20) : [],
+    sourceKey: typeof store.sourceKey === 'string' ? store.sourceKey.slice(0, 520) : null,
+  };
   memoryStore.value = JSON.stringify(clean);
   const storage = storageGet();
   if (!storage) return clean;
@@ -478,9 +485,11 @@ export function loadPlannerStore() {
   return readRawStore();
 }
 
-export function savePlannerDraft(board) {
+/** 保存草稿；sourceKey 记录“这份草稿来自哪个 URL 入口”，传入时更新，不传时保留。 */
+export function savePlannerDraft(board, sourceKey = undefined) {
   const store = readRawStore();
   store.draft = cloneBoard(board);
+  if (sourceKey !== undefined) store.sourceKey = sourceKey ? String(sourceKey).slice(0, 250) : null;
   const saved = writeRawStore(store);
   return saved.draft;
 }

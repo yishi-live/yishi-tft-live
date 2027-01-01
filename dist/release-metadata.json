@@ -1,23 +1,21 @@
 {
-  "generatedAt": "2027-01-01T04:39:42.382Z",
-  "version": "1.1.0",
-  "versionCode": 6,
-  "tag": "v1.1.0",
+  "generatedAt": "2027-01-01T05:25:14.236Z",
+  "version": "1.1.1",
+  "versionCode": 7,
+  "tag": "v1.1.1",
   "package": "com.yishi.tft",
   "certificateSha256": "2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b",
   "apk": {
-    "file": "yishi-tft-android-v1.1.0.apk",
-    "sizeBytes": 4896795,
+    "file": "yishi-tft-android-v1.1.1.apk",
+    "sizeBytes": 4896796,
     "sizeMB": 4.67,
-    "sha256": "3f581e0d0838dc4329a4f2d16bbbbb68857eb405062bf1b195a082769a70e911",
-    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.1.0/yishi-tft-android-v1.1.0.apk"
+    "sha256": "724d8d62a4eeab1a37df92e9d0ea3651103cf201611e9d0cb24c8d710da5f32c",
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.1.1/yishi-tft-android-v1.1.1.apk"
   },
   "zip": {
-    "file": "yishi-tft-live-v1.1.0.zip",
-    "sizeBytes": 33537623,
-    "sizeMB": 31.98,
-    "sha256": "e924d7e10b961970404af62d18ecbe74eb24bd1488edb36790c8c2918a1c65f7",
-    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.1.0/yishi-tft-live-v1.1.0.zip"
+    "file": "yishi-tft-live-v1.1.1.zip",
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.1.1/yishi-tft-live-v1.1.1.zip",
+    "note": "zip 自身的大小与 SHA-256 不写入本文件（避免自引用）；由发布者从实际 zip 产物计算并写入 Release 正文。"
   },
-  "releaseUrl": "https://github.com/yishi-live/yishi-tft-live/releases/tag/v1.1.0"
+  "releaseUrl": "https://github.com/yishi-live/yishi-tft-live/releases/tag/v1.1.1"
 }

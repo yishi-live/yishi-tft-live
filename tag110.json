@@ -1,0 +1,10 @@
+{
+  "ref": "refs/tags/v1.1.0",
+  "node_id": "REF_kwDOWpO8HrByZWZzL3RhZ3MvdjEuMS4w",
+  "url": "https://api.github.com/repos/yishi-live/yishi-tft-live/git/refs/tags/v1.1.0",
+  "object": {
+    "sha": "b2fdda3c4abc09c4626f6a94dad0fce8130eb2b0",
+    "type": "commit",
+    "url": "https://api.github.com/repos/yishi-live/yishi-tft-live/git/commits/b2fdda3c4abc09c4626f6a94dad0fce8130eb2b0"
+  }
+}

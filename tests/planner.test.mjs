@@ -18,6 +18,7 @@ import {
   emblemTraitId,
   matchComps,
   boardSummary,
+  tierName,
   loadPlannerStore,
   savePlannerDraft,
   savedPlannerBoards,
@@ -237,6 +238,35 @@ test('real catalog：真实阵容快照可生成棋盘、纹章可映射、匹�
   assert.equal(decoded.units.length, board.units.length);
 });
 
+test('羁绊档位：style 6=棱彩、style 4=独特，真实目录与摘要/UI 文案一致', () => {
+  assert.equal(tierName(1), '铜');
+  assert.equal(tierName(3), '银');
+  assert.equal(tierName(5), '金');
+  assert.equal(tierName(6), '棱彩');
+  assert.equal(tierName(4), '独特');
+  assert.equal(tierName(99), '');
+  const style6Trait = [...catalogs.traitById.values()].find((t) => (t.tiers || []).some((x) => Number(x.style) === 6));
+  assert.ok(style6Trait, '真实目录应存在 style=6 的棱彩羁绊');
+  const prismaticTiers = style6Trait.tiers.filter((x) => Number(x.style) === 6);
+  const need = Math.max(...prismaticTiers.map((x) => Number(x.minUnits)));
+  const ids = catalog.champions.filter((c) => (c.traitIds || []).includes(style6Trait.id)).slice(0, need).map((c) => c.id);
+  assert.ok(ids.length >= need, `${style6Trait.name} 需要 ${need} 人，目录只有 ${ids.length} 位英雄`);
+  const board = { name: '棱彩测试', units: ids.map((id, i) => ({ id, cell: i, star: 2, items: [] })) };
+  const active = computeTraits(board, catalogs).find((t) => t.id === style6Trait.id);
+  assert.equal(active.activeStyle, 6);
+  assert.equal(active.isUnique, false);
+  assert.equal(tierName(active.activeStyle), '棱彩');
+  assert.match(boardSummary(board, catalogs), /棱彩/);
+  const uniqueTrait = [...catalogs.traitById.values()].find((t) => /_UniqueTrait$/i.test(t.id));
+  assert.ok(uniqueTrait, '真实目录应存在独特羁绊');
+  const unit = catalog.champions.find((c) => (c.traitIds || []).includes(uniqueTrait.id));
+  assert.ok(unit);
+  const uniqueState = computeTraits({ name: '独特测试', units: [{ id: unit.id, cell: 0, star: 2, items: [] }] }, catalogs).find((t) => t.id === uniqueTrait.id);
+  assert.equal(uniqueState.activeStyle, 4);
+  assert.equal(uniqueState.isUnique, true);
+  assert.equal(tierName(uniqueState.activeStyle), '独特');
+});
+
 test('本机保存：草稿、保存/更新/删除、最多 20 套', () => {
   __resetMemoryPlannerStore();
   let store = loadPlannerStore();
@@ -245,6 +275,10 @@ test('本机保存：草稿、保存/更新/删除、最多 20 套', () => {
   savePlannerDraft(board);
   store = loadPlannerStore();
   assert.equal(store.draft.name, '本机测试');
+  savePlannerDraft(board, 'planner:comp:432006');
+  assert.equal(loadPlannerStore().sourceKey, 'planner:comp:432006');
+  savePlannerDraft({ ...board, name: '保留来源标记' });
+  assert.equal(loadPlannerStore().sourceKey, 'planner:comp:432006', '普通编辑保存草稿不应清除来源标记');
   assert.equal(savedPlannerBoards().length, 0);
   const saved = saveBoardToStore(board);
   assert.ok(saved.id);

@@ -161,12 +161,35 @@ async function main() {
   await itemRow.click();
   // 选完装备后编辑器自动重开，棋盘上应已有装备
   await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  // 补满 3 件装备（1、2 号空槽 -> 自动重开编辑器）
+  for (const [slot, query] of [[1, '饮血'], [2, '泰坦']]) {
+    await page.locator(`.planner-unit-sheet [data-open-item-pick][data-item-slot="${slot}"]`).click();
+    await page.waitForSelector('#planner-item-search', { timeout: 10000 });
+    await page.fill('#planner-item-search', query);
+    await page.waitForTimeout(200);
+    const nextItem = page.locator('#planner-item-list .planner-pick-row:not([disabled])').first();
+    await nextItem.waitFor({ timeout: 5000 });
+    await nextItem.click();
+    await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  }
+  // 3 件装备时点已装备槽 → 必须是“替换”而不是把全部候选禁用 / 追加第 4 件
+  await page.locator('.planner-unit-sheet .planner-slot-item[data-item-slot="0"]').click();
+  await page.waitForSelector('#planner-item-search', { timeout: 10000 });
+  const replaceRows = page.locator('#planner-item-list .planner-pick-row:not([disabled])');
+  assert.ok((await replaceRows.count()) > 0, '满 3 件时仍应有可选的替换装备');
+  const replaceRow = replaceRows.first();
+  const newItemName = (await replaceRow.locator('.planner-pick-text b').innerText()).trim();
+  await replaceRow.click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
   await page.locator('.planner-unit-sheet [data-sheet-close]').click();
   await page.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
   await page.waitForTimeout(150);
-  assert.ok((await page.locator('[data-planner-cell="3"] .hex-items .item-icon').count()) >= 1);
+  assert.equal(await page.locator('[data-planner-cell="3"] .hex-items .item-icon').count(), 3);
   assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /装备/);
-  ok('英雄抽屉：3 星切换与搜索装备；棋盘同步星级与装备图标');
+  const afterReplaceLabel = await page.locator('[data-planner-cell="3"]').getAttribute('aria-label');
+  assert.ok(afterReplaceLabel.includes(newItemName), `替换后装备栏应出现 ${newItemName}，实际 ${afterReplaceLabel}`);
+  assert.equal(await page.locator('[data-planner-cell="3"] .hex-items .item-icon').count(), 3, '替换不应增加为 4 件');
+  ok('英雄抽屉：3 星切换、搜索装备、满 3 件时可替换已装备槽且数量仍为 3');
 
   /* 补羁绊建议点选上阵 */
   const suggest = page.locator('[data-planner-suggest]').first();
@@ -269,8 +292,28 @@ async function main() {
   await page2.waitForTimeout(300);
   assert.equal(await page2.inputValue('#planner-name'), 'E2E 德莱文测试板');
   assert.match(await page2.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+  // 分享码入口编辑后刷新：优先恢复草稿，不应用 URL 参数覆盖
+  await page2.fill('#planner-name', '分享码深链修改后');
+  await page2.locator('.hex-cell.is-filled').first().click();
+  await page2.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page2.locator('[data-unit-remove]').click();
+  await page2.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
+  await page2.waitForTimeout(200);
+  assert.match(await page2.locator('.planner-pop-badge').innerText(), /1\s*\/\s*10/);
+  await page2.reload({ waitUntil: 'domcontentloaded' });
+  await page2.waitForSelector('.planner-view', { timeout: 20000 });
+  await page2.waitForTimeout(300);
+  assert.equal(await page2.inputValue('#planner-name'), '分享码深链修改后', '刷新后应恢复分享码入口的草稿');
+  assert.match(await page2.locator('.planner-pop-badge').innerText(), /1\s*\/\s*10/);
+  assert.ok(await page2.locator('[data-planner-reseed]').count(), '分享码入口应提供“重新载入分享码”按钮');
+  await page2.locator('[data-planner-reseed]').click();
+  await page2.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  await page2.locator('.confirm-actions [data-confirm-ok]').click();
+  await page2.waitForTimeout(350);
+  assert.equal(await page2.inputValue('#planner-name'), 'E2E 德莱文测试板');
+  assert.match(await page2.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
   await page2.close();
-  ok('深链 #/planner/code/<code> 可直接打开分享的阵容');
+  ok('分享码深链：可打开、编辑后刷新恢复草稿、显式“重新载入分享码”才回到原内容');
 
   /* 无效深链不会崩溃 */
   await page.goto(`${BASE}/#/planner/code/YS1-00000000-AAAA`, { waitUntil: 'domcontentloaded' });
@@ -347,7 +390,29 @@ async function main() {
   await page.waitForTimeout(300);
   assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
   assert.match(await page.locator('.notice').first().innerText(), /已从/);
-  ok('阵容详情页「调整站位」入口：自动带入阵容到阵容工坊');
+  const compEntryName = await page.inputValue('#planner-name');
+  const compEntryCount = await page.locator('.hex-cell.is-filled').count();
+  // 阵容详情入口编辑后刷新：优先恢复草稿；显式“重新载入原阵容”才回到原带入内容
+  await page.fill('#planner-name', '原阵容入口修改后');
+  await page.locator('.hex-cell.is-filled').first().click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('[data-unit-remove]').click();
+  await page.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), compEntryCount - 1);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.planner-view', { timeout: 20000 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.inputValue('#planner-name'), '原阵容入口修改后', '刷新后应恢复阵容入口草稿');
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), compEntryCount - 1);
+  assert.ok(await page.locator('[data-planner-reseed]').count(), '阵容入口应提供“重新载入原阵容”按钮');
+  await page.locator('[data-planner-reseed]').click();
+  await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  await page.locator('.confirm-actions [data-confirm-ok]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.inputValue('#planner-name'), compEntryName);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), compEntryCount);
+  ok('阵容详情页「调整站位」：自动带入阵容；编辑后刷新恢复草稿；显式“重新载入原阵容”可复原');
 
   /* 桌面视口：两栏布局，无横向溢出 */
   const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
