@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 阵容工坊端到端验证（真实 Edge + 本地服务，393×873 移动视口 + 桌面视口）。
  * 运行：node tests/planner.e2e.mjs
@@ -147,6 +147,7 @@ async function main() {
   await page.fill('#planner-tray-search', '德莱文');
   await page.waitForTimeout(250);
   await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
     const el = document.querySelector('.planner-workspace');
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
   });
@@ -183,6 +184,9 @@ async function main() {
   const unfilteredCount = await page.locator('.planner-tray-champ').count();
   await page.locator('.planner-tray-filter-btn').click();
   await page.waitForSelector('.planner-tray-filter-panel', { timeout: 5000 });
+  assert.ok(await page.locator('.planner-filter-backdrop').isVisible(), '移动端筛选应有底部面板遮罩');
+  const filterOptBox = await page.locator('.planner-tray-filter-panel .tray-filter-opt').first().boundingBox();
+  assert.ok(filterOptBox && filterOptBox.height >= 43, `移动端筛选选项应至少 44px 高，实际 ${filterOptBox?.height}`);
   const filterPanelText = await page.locator('.planner-tray-filter-panel').innerText();
   assert.match(filterPanelText, /费用[\s\S]*弈子类型[\s\S]*种族[\s\S]*职业/);
   await page.locator('[data-tray-filter="race"][data-filter-value]').filter({ hasText: '心之钢' }).click();
@@ -194,7 +198,7 @@ async function main() {
   await page.waitForTimeout(200);
   await page.locator('.planner-tray-filter-close').click();
   await page.waitForTimeout(200);
-  ok('我的 Star 入口；直接滑动滚动英雄池；长按约 0.2 秒后拖拽上阵；费用/类型/种族/职业筛选；人口与羁绊实时更新');
+  ok('我的 Star 入口；直接滑动滚动英雄池；长按约 0.2 秒后拖拽上阵；费用/类型/种族/职业筛选（移动端 44px 触摸目标）；人口与羁绊实时更新');
 
   /* 升星、装备 */
   await page.locator('[data-planner-cell="3"]').click();
@@ -485,10 +489,13 @@ async function main() {
     const tiles = [...document.querySelectorAll('.planner-tray-champ')].map((el) => el.getBoundingClientRect());
     const rows = [...document.querySelectorAll('.hex-row')].map((el) => el.getBoundingClientRect());
     const board = document.querySelector('.hex-board').getBoundingClientRect();
-    return { vh, firstTileTop: tiles[0]?.top, firstTileBottom: tiles[0]?.bottom, tilesInView: tiles.filter((r) => r.top >= 0 && r.bottom <= vh).length, rowBottoms: rows.map((r) => r.bottom), boardBottom: board.bottom, boardTop: board.top };
+    const portraits = [...document.querySelectorAll('.hex-cell.is-filled .hex-portrait')].map((el) => el.getBoundingClientRect());
+    return { vh, firstTileTop: tiles[0]?.top, firstTileBottom: tiles[0]?.bottom, tilesInView: tiles.filter((r) => r.top >= 0 && r.bottom <= vh).length, rowBottoms: rows.map((r) => r.bottom), boardBottom: board.bottom, boardTop: board.top, maxPortraitBottom: Math.max(0, ...portraits.map((r) => r.bottom)) };
   });
   assert.ok(firstScreen.tilesInView >= 1, `横屏首屏应露出英雄格子，实际 ${JSON.stringify(firstScreen)}`);
   assert.ok(firstScreen.rowBottoms.length === 4 && firstScreen.rowBottoms.every((b) => b <= firstScreen.vh + 1), `横屏首屏应完整显示 4 排棋盘，实际 ${JSON.stringify(firstScreen)}`);
+  assert.ok(firstScreen.boardBottom <= firstScreen.vh - 2, `横屏首屏应完整显示棋盘外框与底部留白，实际 ${JSON.stringify(firstScreen)}`);
+  assert.ok(firstScreen.maxPortraitBottom <= firstScreen.vh - 2, `横屏首屏已上阵英雄头像应留在视口内，实际 ${JSON.stringify(firstScreen)}`);
   const landscapeGeo = await page.evaluate(() => {
     const tray = document.querySelector('.planner-tray').getBoundingClientRect();
     const board = document.querySelector('.hex-board').getBoundingClientRect();
@@ -543,15 +550,24 @@ async function main() {
   /* 移除手势：双击英雄格；把棋盘英雄拖回英雄池 */
   const doubleBefore = await page.locator('.hex-cell.is-filled').count();
   assert.ok(doubleBefore > 0, '应已有上阵英雄用于移除手势测试');
+  const removedCell = await page.locator('.hex-cell.is-filled').first().getAttribute('data-planner-cell');
   await page.locator('.hex-cell.is-filled').first().click();
   await page.waitForTimeout(90);
   await page.locator('.hex-cell.is-filled').first().click();
   await page.waitForTimeout(450);
   assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore - 1, '快速点两下英雄格应移除该英雄');
-  ok('双击已上阵英雄格可直接移除（单击则稍候打开编辑）');
+  assert.ok(await page.locator('.planner-undo-bar').isVisible(), '移除后应显示 5 秒撤销条');
+  await page.locator('[data-planner-undo-remove]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore, '点击撤销应恢复被移除的英雄');
+  assert.ok(await page.locator(`[data-planner-cell="${removedCell}"].is-filled`).count(), '撤销应恢复到原来的格子（该格未被占用时）');
+  assert.equal(await page.locator('.planner-undo-bar').count(), 0, '撤销后应关闭撤销条');
+  ok('双击已上阵英雄格可直接移除（单击稍候打开编辑），5 秒内可撤销并恢复原格');
 
   const dragOffBefore = await page.locator('.hex-cell.is-filled').count();
   await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    document.documentElement.style.scrollBehavior = 'auto';
     const el = document.querySelector('.planner-workspace');
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
   });
@@ -567,7 +583,11 @@ async function main() {
   await page.mouse.up();
   await page.waitForTimeout(400);
   assert.equal(await page.locator('.hex-cell.is-filled').count(), dragOffBefore - 1, '把棋盘英雄拖回英雄池应移除该英雄');
-  ok('把棋盘英雄拖回英雄池即移除；拖到其他格可移动/交换');
+  assert.ok(await page.locator('.planner-undo-bar').isVisible(), '拖回英雄池移除后也应显示撤销条');
+  await page.locator('[data-planner-undo-remove]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), dragOffBefore, '拖回英雄池移除后点击撤销应恢复');
+  ok('把棋盘英雄拖回英雄池即移除且 5 秒内可撤销；拖到其他格可移动/交换');
 
   /* 桌面视口：两栏布局，无横向溢出 */
   const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
@@ -613,6 +633,7 @@ async function main() {
     touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }],
   });
   await tpage.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
     const el = document.querySelector('.planner-workspace');
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
   });
@@ -634,6 +655,7 @@ async function main() {
   await tpage.fill('#planner-tray-search', '德莱文');
   await tpage.waitForTimeout(250);
   await tpage.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
     const el = document.querySelector('.planner-workspace');
     if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
   });

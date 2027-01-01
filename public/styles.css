@@ -8358,3 +8358,171 @@ body.is-planner-dragging { cursor: grabbing; }
 .planner-view.is-landscape .planner-tray-name { font-size: 7.5px; }
 .planner-view.is-landscape .hex-board { padding: 6px 4px 5px; }
 .planner-view.is-landscape .hex-cell { aspect-ratio: 1.32; }
+
+/* ==========================================================================
+   v1.2.2 · 移除后 5 秒撤销、移动端大触摸目标筛选面板、横屏首屏留出底部边框
+   ========================================================================== */
+.planner-undo-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  min-height: 48px;
+  padding: 6px 8px 7px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(213, 255, 82, 0.32);
+  border-radius: 14px;
+  background: #101827;
+  color: var(--text);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  transform: translateX(-50%);
+}
+.planner-undo-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.planner-undo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(213, 255, 82, 0.45);
+  border-radius: 10px;
+  background: rgba(213, 255, 82, 0.14);
+  color: var(--lime);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.planner-undo-btn:hover { background: rgba(213, 255, 82, 0.22); }
+.planner-undo-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 2px;
+  background: var(--lime);
+  animation: planner-undo-shrink 5s linear forwards;
+}
+@keyframes planner-undo-shrink {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+.planner-view.is-landscape .planner-undo-bar {
+  bottom: calc(10px + env(safe-area-inset-bottom));
+}
+
+/* 筛选面板：窄屏/触屏用底部面板 + 横向 chips（44px 触摸目标），宽屏仍为四列面板 */
+.planner-filter-backdrop {
+  display: none;
+}
+.tray-filter-opt { min-height: 30px; }
+.planner-tray-filter-close { min-width: 30px; min-height: 30px; }
+@media (max-width: 900px) {
+  .planner-filter-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    border: 0;
+    background: rgba(0, 0, 0, 0.58);
+    cursor: default;
+  }
+  .planner-tray-filter-panel {
+    position: fixed;
+    z-index: 61;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: min(78vh, 620px);
+    padding: 12px;
+    border-radius: 18px;
+  }
+  .tray-filter-head {
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+  .planner-tray-filter-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .tray-filter-columns {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .tray-filter-column {
+    min-width: 0;
+    padding-top: 2px;
+    border-top: 1px solid rgba(213, 255, 82, 0.25);
+  }
+  .tray-filter-column h4 {
+    margin: 5px 2px 5px;
+    font-size: 12px;
+  }
+  .tray-filter-opts {
+    flex-direction: row;
+    gap: 6px;
+    max-height: none;
+    padding-bottom: 3px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tray-filter-opt {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  .tray-filter-opt.is-active {
+    border-color: rgba(213, 255, 82, 0.45);
+  }
+  .tray-filter-foot {
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .tray-filter-foot .btn {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}
+@media (min-width: 901px) {
+  .planner-tray-filter-panel {
+    max-height: min(480px, 72vh);
+  }
+  .tray-filter-opts { max-height: 300px; }
+}
+
+/* 横屏进一步给棋盘外框/底排头像留出安全余量 */
+.planner-view.is-landscape .planner-workspace {
+  grid-template-columns: 176px minmax(0, 540px);
+}
+.planner-view.is-landscape .hex-cell { aspect-ratio: 1.4; }
+.planner-view.is-landscape .planner-board-panel { padding-bottom: 6px; }

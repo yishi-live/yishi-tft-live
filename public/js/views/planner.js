@@ -51,6 +51,8 @@ let pendingUnitTap = null;
 let suppressBoardClickUntil = 0;
 let autoScrollFrame = null;
 let suppressTrayClickUntil = 0;
+let undoRemoval = null;
+const UNDO_REMOVAL_MS = 5000;
 const LANDSCAPE_KEY = 'yishi:v1:planner-landscape';
 const TRAY_HEIGHT_KEY = (landscape) => `yishi:v1:planner-tray-height-${landscape ? 'landscape' : 'portrait'}`;
 const TRAY_LONG_PRESS_MS = 180;
@@ -166,6 +168,7 @@ function applySourceRoute(route) {
 }
 
 function setInitialBoard(route) {
+  dismissUndoRemoval();
   const c = cats();
   moveMode = null;
   initialNote = null;
@@ -323,7 +326,7 @@ function renderPlannerTray(c) {
             .map((v) => `<button type="button" class="planner-tray-cost-chip ${String(trayCost) === String(v) ? 'is-active' : ''}" data-tray-cost="${v}" aria-pressed="${String(trayCost) === String(v)}">${v === 'all' ? '全部' : `${v}费`}</button>`)
             .join('')}</div>`
     }
-    ${trayFilterOpen && !isItems ? trayFilterPanelHtml() : ''}
+    ${trayFilterOpen && !isItems ? `<button type="button" class="planner-filter-backdrop" data-tray-filter-toggle aria-label="关闭筛选"></button>${trayFilterPanelHtml()}` : ''}
     <p class="planner-tray-hint">${icon('info', 12)}<span>${isItems ? '上下滑动浏览；长按约 0.2 秒后拖到已上阵英雄上装备（或点装备再点英雄）。' : '上下滑动浏览；长按约 0.2 秒后拖到棋盘空位上阵（或点英雄再点空位）。'}</span></p>
     <div class="planner-tray-list" id="planner-tray-list">${isItems ? trayItemsHtml(c) : trayChampionsHtml(c)}</div>
   </aside>`;
@@ -554,6 +557,7 @@ function renderPlannerPage() {
       ${renderSavedPanel(saved)}
     </section>
     <p class="planner-footnote">阵容工坊灵感来自同类型云顶助手广受好评的「可交互站位板 / 羁绊模拟器 / 手牌匹配」功能；所有计算只使用本仓库的当前赛季目录与你所选的 MetaTFT 快照，不调用外部 AI，也不读取游戏客户端。站位码含校验位，便于跨设备分享。</p>
+    ${renderUndoBarHtml()}
   </div>`;
 }
 
@@ -592,6 +596,7 @@ async function clearCurrent() {
   if (!board.units.length) return;
   const ok = await confirmSheet({ title: '清空当前阵容板？', message: '棋盘上的英雄与装备都会被移除；已保存到「我的阵容板」的阵容不受影响。', confirmLabel: '清空棋盘', danger: true });
   if (!ok) return;
+  dismissUndoRemoval();
   board = emptyBoard(board.name || '我的阵容');
   moveMode = null;
   repaint();
@@ -640,6 +645,7 @@ async function reseedCurrentSource() {
     confirmLabel: label,
   });
   if (!ok) return;
+  dismissUndoRemoval();
   const applied = applySourceRoute(currentRoute);
   if (applied?.board) {
     board = applied.board;
@@ -659,6 +665,7 @@ async function replaceWithBoard(next, { confirmText = '当前棋盘上的未保�
     const ok = await confirmSheet({ title: '替换当前阵容板？', message: confirmText, confirmLabel: '载入并替换' });
     if (!ok) return false;
   }
+  dismissUndoRemoval();
   board = next;
   moveMode = null;
   initialNote = null;
@@ -948,6 +955,7 @@ function openImportSheet() {
       go.addEventListener('click', () => {
         try {
           const next = decodeBoard(textarea.value, cats());
+          dismissUndoRemoval();
           board = next;
           moveMode = null;
           initialNote = null;
@@ -1276,12 +1284,80 @@ function handleBoardUnitPointerMove(event) {
   if (cellEl && Number(cellEl.dataset.plannerCell) !== board.units.find((u) => u.id === d.unitId)?.cell) cellEl.classList.add('is-drop-hover');
 }
 
+function dismissUndoRemoval() {
+  if (undoRemoval?.timer) clearTimeout(undoRemoval.timer);
+  undoRemoval = null;
+  rootRef?.querySelector('.planner-undo-bar')?.remove();
+}
+
+function armUndoRemoval(unit) {
+  dismissUndoRemoval();
+  const entry = {
+    unit: { id: unit.id, cell: unit.cell, star: unit.star || 2, items: [...(unit.items || [])] },
+    name: championOf(unit.id)?.name || '英雄',
+    timer: null,
+  };
+  entry.timer = setTimeout(() => {
+    if (undoRemoval === entry) {
+      undoRemoval = null;
+      rootRef?.querySelector('.planner-undo-bar')?.remove();
+    }
+  }, UNDO_REMOVAL_MS);
+  undoRemoval = entry;
+}
+
+function renderUndoBarHtml() {
+  if (!undoRemoval) return '';
+  return `<div class="planner-undo-bar" role="status" aria-live="polite">
+    <span class="planner-undo-text">${icon('trash', 14)} 已移除 ${esc(undoRemoval.name)}</span>
+    <button type="button" class="planner-undo-btn" data-planner-undo-remove>${icon('refresh', 14)} 撤销</button>
+    <i class="planner-undo-progress" aria-hidden="true"></i>
+  </div>`;
+}
+
+function undoLastRemoval() {
+  const entry = undoRemoval;
+  if (!entry) {
+    showToast('没有可撤销的移除');
+    return;
+  }
+  if (board.units.some((u) => u.id === entry.unit.id)) {
+    dismissUndoRemoval();
+    showToast(`${entry.name} 已经在阵容中`);
+    return;
+  }
+  if (board.units.length >= MAX_UNITS) {
+    showToast(`阵容已有 ${MAX_UNITS} 人，无法撤销移除`, { tone: 'warn' });
+    return;
+  }
+  clearTimeout(entry.timer);
+  undoRemoval = null;
+  let cell = entry.unit.cell;
+  if (board.units.some((u) => u.cell === cell)) {
+    const used = new Set(board.units.map((u) => u.cell));
+    cell = [...Array(BOARD_COLS * BOARD_ROWS).keys()].find((index) => !used.has(index));
+  }
+  if (cell === undefined) {
+    showToast('棋盘没有空位，无法撤销移除', { tone: 'warn' });
+    return;
+  }
+  board.units.push({ id: entry.unit.id, cell, star: entry.unit.star, items: [...entry.unit.items] });
+  board.units.sort((a, b) => a.cell - b.cell);
+  selectedBoardUnit = null;
+  moveMode = null;
+  saveDraft();
+  repaint();
+  showToast(`已撤销移除：${entry.name}`);
+}
+
 function removeUnitFromBoard(unitId, message = '') {
   const name = championOf(unitId)?.name || '英雄';
   if (pendingUnitTap) {
     clearTimeout(pendingUnitTap.timer);
     pendingUnitTap = null;
   }
+  const removed = board.units.find((u) => u.id === unitId);
+  if (removed) armUndoRemoval(removed);
   board.units = board.units.filter((u) => u.id !== unitId);
   selectedBoardUnit = null;
   moveMode = null;
@@ -1324,6 +1400,10 @@ function handleBoardUnitPointerCancel(event) {
 }
 
 async function handlePageClick(event) {
+  if (event.target.closest('[data-planner-undo-remove]')) {
+    undoLastRemoval();
+    return;
+  }
   if (Date.now() < suppressTrayClickUntil || Date.now() < suppressBoardClickUntil) return;
   const page = event.currentTarget;
   const cellEl = event.target.closest('[data-planner-cell]');
@@ -1517,6 +1597,7 @@ async function handlePageClick(event) {
     if (!stored) return;
     const next = sanitizeBoard(stored, cats());
     next.id = stored.id;
+    dismissUndoRemoval();
     board = next;
     moveMode = null;
     initialNote = null;
@@ -1590,6 +1671,7 @@ export function resetPlannerForRoute(route) {
 
 /** 离开阵容工坊时恢复竖屏（仅当用了应用内横屏切换时），避免其他页面保持横屏。 */
 export function leavePlanner() {
+  dismissUndoRemoval();
   if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
   cleanupBoardUnitDrag();
   cleanupTrayDrag();
