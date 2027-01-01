@@ -6,7 +6,7 @@ import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyStat
 import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.js';
 import { fetchNetwork } from '../api.js';
 
-const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.1.1';
+const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.1.2';
 const UPDATE_REPO = 'yishi-live/yishi-tft-live';
 const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;

@@ -101,6 +101,7 @@ public final class LocalAssetServer {
         acceptor.setDaemon(true);
         acceptor.start();
         Log.i(TAG, "local asset server started on 127.0.0.1:" + port);
+        Log.i(TAG, "asset sourceDir=" + apkPath + " preferred-port=" + PREFERRED_PORT);
         return port;
     }
 
@@ -218,6 +219,7 @@ public final class LocalAssetServer {
             if (lastFailure == null || lastFailure.isEmpty()) {
                 lastFailure = "未能在安装包内读取 " + assetPath + "（" + e.getClass().getSimpleName() + "）";
             }
+            Log.w(TAG, "404 " + assetPath + " lastFailure=" + lastFailure, e);
             writeText(client, 404, "Not Found", "资源不存在");
             return;
         }
@@ -280,6 +282,7 @@ public final class LocalAssetServer {
                 if (fromZip != null) return fromZip;
             } catch (IOException e) {
                 zipError = e;
+                Log.w(TAG, "zip read failed: " + assetPath + " — " + e.getMessage(), e);
             }
         }
         InputStream input = null;
@@ -289,6 +292,7 @@ public final class LocalAssetServer {
         } catch (IOException e) {
             if (zipError != null) e.addSuppressed(zipError);
             lastFailure = "读取安装包资源失败：" + assetPath + "（" + e.getMessage() + "）";
+            Log.e(TAG, "AssetManager read failed: " + assetPath + " — " + e.getMessage() + (zipError == null ? "" : " (zip error: " + zipError.getMessage() + ")"), e);
             throw e;
         } finally {
             if (input != null) {
@@ -305,7 +309,33 @@ public final class LocalAssetServer {
         ZipFile zip = getApkZip();
         synchronized (zip) {
             ZipEntry entry = zip.getEntry("assets/" + assetPath);
-            if (entry == null || entry.isDirectory()) return null;
+            if (entry == null) {
+                // aapt2 在 Windows 上可能把条目名写成 assets/www\index.html（反斜杠）；
+                // ZipFile.getEntry 对反斜杠条目不命中，这里遍历条目并把分隔符归一化为 / 再比较。
+                String wanted = "assets/" + assetPath;
+                java.util.Enumeration<? extends ZipEntry> allEntries = zip.entries();
+                while (allEntries.hasMoreElements()) {
+                    ZipEntry candidate = allEntries.nextElement();
+                    if (candidate.getName().replace('\\', '/').equals(wanted)) {
+                        entry = candidate;
+                        break;
+                    }
+                }
+            }
+            if (entry == null || entry.isDirectory()) {
+                StringBuilder seen = new StringBuilder();
+                int count = 0;
+                java.util.Enumeration<? extends ZipEntry> all = zip.entries();
+                while (all.hasMoreElements() && count < 600) {
+                    ZipEntry e = all.nextElement();
+                    count++;
+                    if (count <= 4 || e.getName().endsWith("index.html") || e.getName().contains("www/i")) {
+                        seen.append(e.getName()).append(" | ");
+                    }
+                }
+                Log.w(TAG, "zip entry missing: assets/" + assetPath + " apk=" + apkPath + " zipSize=" + zip.size() + " enumerated=" + count + " sample=" + seen);
+                return null;
+            }
             InputStream input = zip.getInputStream(entry);
             try {
                 return readAll(input);

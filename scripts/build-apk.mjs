@@ -20,8 +20,8 @@ const ANDROID = path.join(ROOT, 'android');
 const BUILD = path.join(ANDROID, 'build');
 const SDK = process.env.ANDROID_SDK_DIR || path.join(ROOT, 'android-sdk');
 const DIST = path.join(ROOT, 'dist');
-const VERSION_NAME = '1.1.1';
-const VERSION_CODE = 7;
+const VERSION_NAME = '1.1.2';
+const VERSION_CODE = 8;
 const MIN_SDK = 24;
 const TARGET_SDK = 34;
 const PACKAGE = 'com.yishi.tft';
@@ -158,7 +158,9 @@ run(AAPT2, [
   '-I', ANDROID_JAR,
   '--manifest', path.join(ANDROID, 'AndroidManifest.xml'),
   '-R', path.join(BUILD, 'res', 'compiled.zip'),
-  '-A', path.join(ANDROID, 'assets'),
+  // Windows 上 aapt2 会把 -A 路径里的反斜杠写进 APK 条目名（assets/www\index.html），
+  // 导致 Android AssetManager/ZipFile 按 assets/www/index.html 找不到资源；统一传正斜杠路径。
+  '-A', path.join(ANDROID, 'assets').replace(/\\/g, '/'),
   '--java', path.join(BUILD, 'gen'),
   '--min-sdk-version', String(MIN_SDK),
   '--target-sdk-version', String(TARGET_SDK),
