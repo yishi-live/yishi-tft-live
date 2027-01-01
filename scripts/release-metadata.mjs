@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 机器生成发布元数据（单一事实源）：
  *   node scripts/release-metadata.mjs
@@ -54,16 +54,16 @@ const meta = {
     sizeBytes: apk.length,
     sizeMB: Number((apk.length / 1048576).toFixed(2)),
     sha256: apkSha,
-    downloadUrl: `https://github.com/566636665/yishi-tft-live/releases/download/${tag}/${apkName}`,
+    downloadUrl: `https://github.com/yishi-live/yishi-tft-live/releases/download/${tag}/${apkName}`,
   },
   zip: {
     file: zipName,
     sizeBytes: zip.length,
     sizeMB: Number((zip.length / 1048576).toFixed(2)),
     sha256: zipSha,
-    downloadUrl: `https://github.com/566636665/yishi-tft-live/releases/download/${tag}/${zipName}`,
+    downloadUrl: `https://github.com/yishi-live/yishi-tft-live/releases/download/${tag}/${zipName}`,
   },
-  releaseUrl: `https://github.com/566636665/yishi-tft-live/releases/tag/${tag}`,
+  releaseUrl: `https://github.com/yishi-live/yishi-tft-live/releases/tag/${tag}`,
 };
 fs.writeFileSync(path.join(ROOT, 'dist', 'release-metadata.json'), JSON.stringify(meta, null, 2) + '\n');
 console.log(`✓ 已写出 dist/release-metadata.json：${version} APK ${apk.length}B ${apkSha.slice(0, 12)}… / zip ${zip.length}B ${zipSha.slice(0, 12)}…`);

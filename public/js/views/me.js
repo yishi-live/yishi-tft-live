@@ -1,4 +1,4 @@
-import { state, savePrefs, toggleFavorite, removeCompare, clearAllLocalData, currentFilterLabel } from '../state.js';
+﻿import { state, savePrefs, toggleFavorite, removeCompare, clearAllLocalData, currentFilterLabel } from '../state.js';
 import { icon, iconFilled, brandMark } from '../icons.js';
 import { esc, fmtPct, fmtAvg, fmtClock, vibrate } from '../util.js';
 import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyState, livePill, compCard } from '../components.js';
@@ -6,7 +6,7 @@ import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.
 import { fetchNetwork } from '../api.js';
 
 const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.0.4';
-const UPDATE_REPO = '566636665/yishi-tft-live';
+const UPDATE_REPO = 'yishi-live/yishi-tft-live';
 const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
 

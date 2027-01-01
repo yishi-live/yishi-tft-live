@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T03:23:08.033Z",
+  "generatedAt": "2027-01-01T03:53:20.323Z",
   "version": "1.0.4",
   "versionCode": 5,
   "tag": "v1.0.4",
@@ -10,14 +10,14 @@
     "sizeBytes": 4876318,
     "sizeMB": 4.65,
     "sha256": "c49670723516f3e340f0427485fe63e3783e1224dfde087bb93ab2f0920d9689",
-    "downloadUrl": "https://github.com/566636665/yishi-tft-live/releases/download/v1.0.4/yishi-tft-android-v1.0.4.apk"
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.0.4/yishi-tft-android-v1.0.4.apk"
   },
   "zip": {
     "file": "yishi-tft-live-v1.0.4.zip",
     "sizeBytes": 30850880,
     "sizeMB": 29.42,
     "sha256": "ea32b78515e0684b35c753fe0e0e8a82bb97a163599e74d434217dace4148751",
-    "downloadUrl": "https://github.com/566636665/yishi-tft-live/releases/download/v1.0.4/yishi-tft-live-v1.0.4.zip"
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.0.4/yishi-tft-live-v1.0.4.zip"
   },
-  "releaseUrl": "https://github.com/566636665/yishi-tft-live/releases/tag/v1.0.4"
+  "releaseUrl": "https://github.com/yishi-live/yishi-tft-live/releases/tag/v1.0.4"
 }

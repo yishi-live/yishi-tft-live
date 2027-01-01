@@ -1,4 +1,4 @@
-# 弈势 Android 独立安装包（技术说明）
+﻿# 弈势 Android 独立安装包（技术说明）
 
 本目录是「弈势」的 Android 原生外壳与构建源码。当前产物在 [`../dist/yishi-tft-android-v1.0.4.apk`](../dist/yishi-tft-android-v1.0.4.apk)（4.65 MB，`com.yishi.tft`，versionName 1.0.4，versionCode 5）。
 
@@ -75,7 +75,7 @@
 
 ### 2.4 检查更新、外链与启动兜底
 
-- **检查更新**：`public/js/views/me.js` 在“我的 → 应用更新”增加「检查更新」项目；点击时请求 `https://api.github.com/repos/566636665/yishi-tft-live/releases/latest`（CSP 已放行、GitHub API 自带 CORS），用内置 `__YISHI_VERSION__` 与 `tag_name` 做数值比较；有新版本展示说明/APK 大小/下载入口，无更新展示当前已是最新，失败或限流展示原因与 Releases 链接。网页版与 APK 共用组件，分别显示各自文案；未点击不访问 GitHub，不上传设备信息。
+- **检查更新**：`public/js/views/me.js` 在“我的 → 应用更新”增加「检查更新」项目；点击时请求 `https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest`（CSP 已放行、GitHub API 自带 CORS），用内置 `__YISHI_VERSION__` 与 `tag_name` 做数值比较；有新版本展示说明/APK 大小/下载入口，无更新展示当前已是最新，失败或限流展示原因与 Releases 链接。网页版与 APK 共用组件，分别显示各自文案；未点击不访问 GitHub，不上传设备信息。
 - **升级数据影响提示**：检查更新弹层不再写“覆盖安装会保留收藏与偏好”。当前版本 < v1.0.3（旧 `appassets` 或随机端口存储源）升级时显示警告：旧收藏/对比/偏好不会迁移，请先记录重要收藏；v1.0.3+ 显示：固定端口 47870 下正常同签名升级会保留，若端口被占用回退随机端口则该次会话不保证。v1.0.4 的弹层代码已包含该分支。
 - **外链**：`LocalClient.shouldOverrideUrlLoading`（含旧 String 重载）对非本机回环 URL 启动 `Intent.ACTION_VIEW` 系统浏览器；设置 `setSupportMultipleWindows(false)` 使 `target=_blank` 同样走该拦截。外部下载/Release 页面不会在 WebView 内加载。
 - **启动看门狗**：`onCreate` 加载后 15 秒与 `onPageFinished` 后 6 秒执行 JS 检查 `window.__YISHI_BOOTED__ === true` / `.boot-error-card` / 可见 `#tabbar` 且 body 已应用样式。若未通过则弹出原生 AlertDialog：“页面加载遇到问题”（更新 Android System WebView、重新加载、退出）。失败不会再是无提示的深色空白页。

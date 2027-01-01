@@ -5,8 +5,8 @@
 
 ![弈势首页](docs/screenshots/01-home.png)
 
-**GitHub 共同仓库**：<https://github.com/566636665/yishi-tft-live>  
-**共同作者 / 共同维护者**：[566636665（黄智远）](https://github.com/566636665) 与 [gt33a](https://github.com/gt33a)。两位同为项目共同作者与 CODEOWNERS 共同维护者；仓库权限为 566636665（所有者/admin）、gt33a（写权限协作者）。GitHub 个人仓库只能有一个所有者，不能直接设为双 owner（外部协作者也无法通过 API 提升为 admin）；如需组织层面的共同所有权，应迁入双方共同管理的 GitHub Organization。详见 [AUTHORS.md](AUTHORS.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)。
+**GitHub 组织仓库**：<https://github.com/yishi-live/yishi-tft-live>（GitHub Organization：`yishi-live`）  
+**共同作者 / 共同维护者 / 组织所有者**：[566636665（黄智远）](https://github.com/566636665) 与 [gt33a](https://github.com/gt33a) 均为 `yishi-live` 组织 **owner（admin）**，也是项目共同作者与 CODEOWNERS 共同维护者。仓库已从个人名下迁入双方共同管理的组织，组织层面共同所有权已生效。详见 [AUTHORS.md](AUTHORS.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)。
 
 > **当前 v1.0.4（versionCode 5）**：新增「我的 → 检查更新」（读取 GitHub Releases、比较版本并展示更新说明与 APK 下载链接）；Android 页面改由应用内 **127.0.0.1 回环 HTTP 服务**提供（**优先固定端口 47870**，占用时才回退随机端口；这样收藏/偏好/离线缓存可跨重启保留），启动异常会有原生提示与重试；PWA 修复了关键壳预缓存不完整导致手机进入时只看到无样式空白页的问题。  
 > **v1.0.4 整改**：检查更新弹层不再无条件承诺“覆盖安装会保留收藏”——改为按当前版本与原存储源说明数据影响（v1.0.1/v1.0.2 升级到 v1.0.3+ 会更换 localStorage 源，旧收藏不会迁移；v1.0.4 起正常同签名升级会保留，遇到端口 47870 被占用回退随机端口则不保证）；Android 启动不再恢复可能指向旧端口的 WebView 状态，每次都加载本次 `LocalAssetServer` 的地址；v1.0.3 的 tag 已移到文档修正提交、Release 正文 zip 校验值已修正、v1.0.2 的 Release/tag 已删除；发布元数据改由 `pnpm run release:metadata` 从实际 APK/zip 生成。  
@@ -14,7 +14,7 @@
 
 ## 直接安装 Android APK（无需电脑，推荐）
 
-**下载安装包：[GitHub Release v1.0.4 · yishi-tft-android-v1.0.4.apk](https://github.com/566636665/yishi-tft-live/releases/download/v1.0.4/yishi-tft-android-v1.0.4.apk)**（仓库内副本：[dist/yishi-tft-android-v1.0.4.apk](dist/yishi-tft-android-v1.0.4.apk)）  
+**下载安装包：[GitHub Release v1.0.4 · yishi-tft-android-v1.0.4.apk](https://github.com/yishi-live/yishi-tft-live/releases/download/v1.0.4/yishi-tft-android-v1.0.4.apk)**（仓库内副本：[dist/yishi-tft-android-v1.0.4.apk](dist/yishi-tft-android-v1.0.4.apk)）  
 `4.65 MB` · 包名 `com.yishi.tft` · Android 7.0+（建议 Android 9+ 且系统 WebView 保持更新）· 已签名（v2/v3）
 
 1. 把 APK 传到红米 K40（USB 文件传输、微信“文件传输助手”、网盘或局域网下载均可；本机服务运行时也可访问 `http://localhost:8787/download/yishi.apk`）。
@@ -190,7 +190,7 @@ pnpm run build:client
 - 当数据超过 5 分钟 TTL 或用户手动刷新时，APK 内 JS 直接请求 `api-hc.metatft.com` / `api-hc2.metatft.com` / `api.metatft.com` 的只读 `tft-stat-api`、`tft-comps-api` 路径；`MainActivity` 的拦截器在原生网络栈中转发这些 GET 并补 `Access-Control-Allow-Origin: *`，其他路径/方法一律拒绝，不是通用代理。
 - 刷新结果缓存进 WebView 的 `localStorage`（最多 2 个实时快照，避免配额溢出）；离线时按“最近实时缓存 → 内置种子”回退。数据到期前会设置定时器自动后台更新，页面重新可见时也会校对状态。
 - Android 版没有服务端 SSE，数据层刷新成功后用 `yishi-local-updated` 自定义事件通知页面，行为与 Web 版 SSE 一致；「我的 → 分享」为 APK 专属说明（不再显示无效二维码）；单页数据分享会复制纯文案，不会附带 `appassets` 无效链接。
-- **检查更新**：`我的 → 应用更新 → 检查更新` 在用户点击时请求 `https://api.github.com/repos/566636665/yishi-tft-live/releases/latest`，与内置版本 `__YISHI_VERSION__` 比较；有新版本时展示版本号、更新说明、APK 大小与下载按钮，下载打开系统浏览器；已是最新时给出明确提示；失败/限流时显示原因与 Releases 页面链接。CSP 仅额外允许 `https://api.github.com`，不会后台上报设备信息。
+- **检查更新**：`我的 → 应用更新 → 检查更新` 在用户点击时请求 `https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest`，与内置版本 `__YISHI_VERSION__` 比较；有新版本时展示版本号、更新说明、APK 大小与下载按钮，下载打开系统浏览器；已是最新时给出明确提示；失败/限流时显示原因与 Releases 页面链接。CSP 仅额外允许 `https://api.github.com`，不会后台上报设备信息。
 
 > 当前环境没有连接 Android 真机、或可用硬件加速的模拟器，因此“在真机上点安装”这一步未由自动化实际执行。已验证：APK 构建/v2+v3 签名校验/zipalign、`aapt2 dump badging`/清单属性、`zip` 完整性、DEX/资源/内置种子/脚本结构，以及用 Playwright 模拟 Android 资源与 CORS 转发跑通 APK 内置 Web 包的核心流程（`tests/apk-web.e2e.mjs`，8 项，含“检查更新”新版本提示与下载链接）。**用户反馈手机入口曾出现无样式深色空白页**：已把 Android 主加载路径改为本机回环 HTTP 服务并加原生失败提示，同时修复 PWA Service Worker 关键壳缓存不完整的问题；这两项修复仍需在红米 K40 上复测确认。如仍异常，请确认系统 WebView 已更新并反馈画面/机型系统版本。
 

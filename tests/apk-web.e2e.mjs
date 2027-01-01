@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+﻿#!/usr/bin/env node
 /**
  * 在没有真机的情况下验证 APK 内置 Web 包（android/assets/www + apk-data）：
  * - 本地静态服务模拟 Android 的 appassets 资源拦截
@@ -125,19 +125,19 @@ async function main() {
   await ctx.route(/^https:\/\/api-hc2\.metatft\.com\//, proxy);
   await ctx.route(/^https:\/\/api\.metatft\.com\//, proxy);
   let githubUpdateCalls = 0;
-  await ctx.route('https://api.github.com/repos/566636665/yishi-tft-live/releases/latest', async (route) => {
+  await ctx.route('https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest', async (route) => {
     githubUpdateCalls += 1;
     const mockRelease = {
       tag_name: 'v9.9.9',
       name: '弈势 v9.9.9（E2E 模拟）',
       body: '## 更新内容\n- 新增检查更新\n- 提升 Android 启动稳定性\n\n完整说明见 Release 页面。',
-      html_url: 'https://github.com/566636665/yishi-tft-live/releases/tag/v9.9.9',
+      html_url: 'https://github.com/yishi-live/yishi-tft-live/releases/tag/v9.9.9',
       published_at: '2027-01-01T00:00:00Z',
       assets: [
         {
           name: 'yishi-tft-android-v9.9.9.apk',
           size: 5242880,
-          browser_download_url: 'https://github.com/566636665/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk',
+          browser_download_url: 'https://github.com/yishi-live/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk',
         },
       ],
     };
@@ -255,7 +255,7 @@ async function main() {
   assert.match(updateText, /127\.0\.0\.1:47870/);
   assert.match(updateText, /若端口 47870 被其他应用占用/);
   assert.doesNotMatch(updateText, /覆盖安装会保留收藏与偏好/);
-  assert.equal(await page.locator('.update-sheet a.btn-primary').getAttribute('href'), 'https://github.com/566636665/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk');
+  assert.equal(await page.locator('.update-sheet a.btn-primary').getAttribute('href'), 'https://github.com/yishi-live/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk');
   assert.equal(githubUpdateCalls, 1);
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
