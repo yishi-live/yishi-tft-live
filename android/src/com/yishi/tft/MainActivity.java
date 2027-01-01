@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Yishi";
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
-    private static final String VERSION = "1.2.0";
+    private static final String VERSION = "1.2.1";
 
     private static final Set<String> ALLOWED_API_HOSTS = new HashSet<>(Arrays.asList(
             "api-hc.metatft.com", "api-hc2.metatft.com", "api.metatft.com"));

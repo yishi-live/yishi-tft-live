@@ -422,7 +422,7 @@ function buildStatus() {
     ok: true,
     localMode: true,
     name: '弈势 · Android 安装版',
-    appVersion: typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.2.0',
+    appVersion: typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.2.1',
     serverTime: t,
     catalog: catalogCache
       ? {

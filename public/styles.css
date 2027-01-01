@@ -8066,3 +8066,295 @@ body.is-planner-dragging { cursor: grabbing; }
 @media (max-width: 640px) {
   .planner-view.is-landscape .planner-workspace { grid-template-columns: 130px minmax(0, 1fr); }
 }
+
+/* ==========================================================================
+   v1.2.1 · 工坊筛选（费用/类型/种族/职业）、长按拖拽、拖动栏与移除手势
+   ========================================================================== */
+.planner-tray {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
+}
+.planner-tray-list {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.planner-tray-handle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-height: 20px;
+  padding: 0 2px 3px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.planner-tray-handle:active { cursor: grabbing; }
+.planner-tray-handle .tray-grip {
+  display: inline-block;
+  width: 22px;
+  height: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.planner-tray-handle .tray-handle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.planner-tray-handle .tray-handle-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.planner-tray-toolrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.planner-tray-toolrow .planner-tray-search {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.planner-tray-filter-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.planner-tray-filter-btn.is-active,
+.planner-tray-filter-btn[aria-expanded='true'] {
+  border-color: rgba(213, 255, 82, 0.35);
+  color: var(--lime);
+}
+.planner-tray-filter-panel {
+  position: absolute;
+  z-index: 40;
+  top: 30px;
+  left: 0;
+  width: min(680px, calc(100vw - 28px));
+  max-height: min(360px, 70vh);
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  background: #101827;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.62);
+}
+.tray-filter-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  color: var(--text);
+  font-size: 11px;
+}
+.tray-filter-head b { display: inline-flex; align-items: center; gap: 4px; }
+.planner-tray-filter-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-2);
+  cursor: pointer;
+}
+.tray-filter-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.tray-filter-column {
+  min-width: 0;
+  border-top: 1px solid rgba(213, 255, 82, 0.32);
+}
+.tray-filter-column h4 {
+  margin: 5px 2px 4px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.tray-filter-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow: auto;
+}
+.tray-filter-opt {
+  padding: 4px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.tray-filter-opt:hover { background: rgba(255, 255, 255, 0.05); }
+.tray-filter-opt.is-active {
+  border-color: rgba(213, 255, 82, 0.35);
+  background: rgba(213, 255, 82, 0.12);
+  color: var(--lime);
+  font-weight: 700;
+}
+.tray-filter-foot {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.tray-filter-foot span { margin-right: auto; }
+.tray-filter-foot .btn { min-height: 28px; padding: 0 8px; font-size: 10px; }
+.planner-tray-list .panel-empty .btn { margin-left: 6px; }
+.planner-tray-list .panel-empty { line-height: 2; }
+.hex-cell.is-selected {
+  box-shadow: inset 0 0 0 2px var(--lime);
+}
+.hex-cell.is-filled { touch-action: none; }
+.hex-cell.is-dragging { opacity: 0.38; }
+.planner-tray.is-remove-hover {
+  outline: 2px dashed #ff8ea2;
+  outline-offset: -2px;
+  background: rgba(255, 126, 147, 0.11);
+}
+.planner-drag-ghost.is-unit-ghost { border-color: var(--cyan); }
+.planner-drag-ghost.is-remove-ghost { border-color: #ff8ea2; opacity: 0.72; }
+
+/* 横屏：800×360 CSS 真机（状态栏约 24px）也能首屏看到英雄格子与完整 4×7 棋盘 */
+.planner-view.is-landscape { padding: 0 8px 8px; }
+.planner-view.is-landscape .planner-topbar {
+  padding-top: calc(4px + env(safe-area-inset-top));
+  padding-left: 6px;
+  padding-right: 6px;
+  margin-bottom: 2px;
+}
+.planner-view.is-landscape .planner-topbar-title b {
+  max-width: 150px;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.planner-view.is-landscape .planner-top-quick {
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.planner-view.is-landscape .planner-top-quick::-webkit-scrollbar { display: none; }
+.planner-view.is-landscape .planner-top-quick .btn {
+  min-height: 28px;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+.planner-view.is-landscape .planner-top-quick .icon-only-quick {
+  width: 30px;
+  padding: 0;
+}
+.planner-view.is-landscape .planner-board-panel {
+  padding: 3px 7px 5px;
+  border-radius: 14px;
+}
+.planner-view.is-landscape .planner-board-head {
+  min-height: 24px;
+  margin-bottom: 2px;
+  align-items: center;
+}
+.planner-view.is-landscape .planner-board-head > div:first-child { display: none; }
+.planner-view.is-landscape .planner-pop-badge {
+  min-width: 52px;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.planner-view.is-landscape .planner-pop-badge b { font-size: 15px; }
+.planner-view.is-landscape .planner-pop-badge small { font-size: 8.5px; }
+.planner-view.is-landscape .planner-orientation-btn {
+  min-height: 24px;
+  padding: 0 7px;
+  font-size: 10px;
+}
+.planner-view.is-landscape .planner-name-field { display: none; }
+.planner-view.is-landscape .planner-workspace {
+  grid-template-columns: 176px minmax(0, 560px);
+  gap: 5px;
+  align-items: start;
+}
+.planner-view.is-landscape .planner-tray {
+  min-height: 86px;
+  max-height: none;
+  padding: 3px 5px 4px;
+}
+.planner-view.is-landscape .planner-tray-handle {
+  min-height: 16px;
+  padding: 0 2px 2px;
+  font-size: 9px;
+}
+.planner-view.is-landscape .planner-tray-handle .tray-handle-hint { font-size: 8.5px; }
+.planner-view.is-landscape .planner-tray-tabs { gap: 3px; }
+.planner-view.is-landscape .planner-tray-tab {
+  min-height: 23px;
+  gap: 3px;
+  font-size: 10px;
+}
+.planner-view.is-landscape .planner-tray-tab svg { width: 12px; height: 12px; }
+.planner-view.is-landscape .planner-tray-toolrow { gap: 3px; margin-top: 3px; }
+.planner-view.is-landscape .planner-tray-search { gap: 3px; padding: 0 5px; }
+.planner-view.is-landscape .planner-tray-search input { height: 24px; font-size: 10px; }
+.planner-view.is-landscape .planner-tray-search > svg { width: 13px; height: 13px; }
+.planner-view.is-landscape .planner-tray-filter-btn {
+  min-height: 26px;
+  gap: 2px;
+  padding: 0 5px;
+  font-size: 9.5px;
+}
+.planner-view.is-landscape .planner-tray-filter-btn span { display: none; }
+.planner-view.is-landscape .planner-tray-costs,
+.planner-view.is-landscape .planner-tray-hint { display: none; }
+.planner-view.is-landscape .planner-tray-grid { gap: 3px; }
+.planner-view.is-landscape .planner-tray-group-title {
+  margin: 1px 1px 3px;
+  font-size: 9px;
+}
+.planner-view.is-landscape .planner-tray-champ { aspect-ratio: 0.96; }
+.planner-view.is-landscape .planner-tray-name { font-size: 7.5px; }
+.planner-view.is-landscape .hex-board { padding: 6px 4px 5px; }
+.planner-view.is-landscape .hex-cell { aspect-ratio: 1.32; }

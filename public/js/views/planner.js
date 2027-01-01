@@ -36,17 +36,56 @@ let initialNote = null;
 let trayMode = 'champions';
 let trayQuery = '';
 let trayCost = 'all';
+let trayType = 'all';
+let trayRace = 'all';
+let trayClass = 'all';
+let trayFilterOpen = false;
+let trayHeight = null;
 let selectedTrayHero = null;
 let selectedTrayItem = null;
 let dragState = null;
+let unitDragState = null;
+let trayResizeState = null;
+let selectedBoardUnit = null;
+let pendingUnitTap = null;
+let suppressBoardClickUntil = 0;
+let autoScrollFrame = null;
 let suppressTrayClickUntil = 0;
 const LANDSCAPE_KEY = 'yishi:v1:planner-landscape';
+const TRAY_HEIGHT_KEY = (landscape) => `yishi:v1:planner-tray-height-${landscape ? 'landscape' : 'portrait'}`;
+const TRAY_LONG_PRESS_MS = 180;
+const TFT_RACE_TRAITS = new Set(['哥特', '探戈', '迪斯科', 'R&B', '爵士乐', '海之歌', 'EMO', '古典乐', '心之钢', '节奏大师', '五杀乐队', '马里亚奇', '灵罗吉他', '唱片大亨', '摇滚恶魔', '电子舞曲', '高能流行', '离子火花', 'K/DA', '真实伤害', '合成器浪潮', '乡村音乐', '独立音乐人', '8比特音乐', '一只怪乐团', '幻翎BOYS']);
+const TFT_CLASS_TRAITS = new Set(['国风', '主唱', '舞者', '护卫', '安可', '作曲家', '天才', '主宰', '法师', '合奏', '编舞师', '非主流', '经纪人', '花式射手', '迅击鼓手', '音乐制作人', '大触打击乐', '气氛大王', '明日新星', '超级巨星', '乐风仙子', '说唱女王', '神秘乐器', '音乐总监']);
 let landscapeMode = false;
 try {
   landscapeMode = localStorage.getItem(LANDSCAPE_KEY) === '1';
 } catch {
   /* localStorage 不可用时保持竖屏 */
 }
+
+function defaultTrayHeight() {
+  return landscapeMode ? 242 : 300;
+}
+
+function loadTrayHeight() {
+  try {
+    const value = Number(localStorage.getItem(TRAY_HEIGHT_KEY(landscapeMode)));
+    return Number.isFinite(value) && value >= 86 && value <= 560 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveTrayHeight() {
+  try {
+    if (trayHeight == null) localStorage.removeItem(TRAY_HEIGHT_KEY(landscapeMode));
+    else localStorage.setItem(TRAY_HEIGHT_KEY(landscapeMode), String(Math.round(trayHeight)));
+  } catch {
+    /* noop */
+  }
+}
+
+trayHeight = loadTrayHeight();
 
 function applyDeviceOrientation(mode) {
   try {
@@ -171,12 +210,18 @@ function trayChampionsHtml(c) {
   const list = [...state.championById.values()].filter((ch) => {
     const matchQuery = !q || String(ch.name || '').toLowerCase().includes(q) || String(ch.id || '').toLowerCase().includes(q);
     const matchCost = trayCost === 'all' || Number(ch.cost) === Number(trayCost);
-    return matchQuery && matchCost;
+    const matchType = trayType === 'all' || (ch.roleLabel || '') === trayType;
+    const traits = ch.traitIds || [];
+    const matchRace = trayRace === 'all' || traits.includes(trayRace);
+    const matchClass = trayClass === 'all' || traits.includes(trayClass);
+    return matchQuery && matchCost && matchType && matchRace && matchClass;
   });
   const groups = [1, 2, 3, 4, 5]
     .map((cost) => ({ cost, items: list.filter((ch) => Number(ch.cost) === cost).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN')) }))
     .filter((g) => g.items.length);
-  if (!groups.length) return `<p class="panel-empty">没有找到符合条件的英雄。</p>`;
+  if (!groups.length) {
+    return `<p class="panel-empty">没有找到符合条件的英雄。<button type="button" class="btn btn-ghost btn-sm" data-tray-filter-reset>重置筛选</button></p>`;
+  }
   return groups
     .map(
       (g) => `<div class="planner-tray-group">
@@ -218,15 +263,59 @@ function paintTrayList() {
   if (list) list.innerHTML = trayMode === 'items' ? trayItemsHtml() : trayChampionsHtml(cats());
 }
 
+function activeTrayFilterCount() {
+  return [trayCost, trayType, trayRace, trayClass].filter((v) => v !== 'all').length;
+}
+
+function resetTrayFilters() {
+  trayCost = 'all';
+  trayType = 'all';
+  trayRace = 'all';
+  trayClass = 'all';
+}
+
+function trayFilterPanelHtml() {
+  const costs = ['all', 1, 2, 3, 4, 5];
+  const types = [...new Set([...state.championById.values()].map((ch) => ch.roleLabel).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
+  const races = [...state.traitById.values()].filter((t) => TFT_RACE_TRAITS.has(t.name));
+  const classes = [...state.traitById.values()].filter((t) => TFT_CLASS_TRAITS.has(t.name));
+  const opts = (kind, values, selected) =>
+    values
+      .map((v) => {
+        const value = String(v.value ?? v);
+        const label = String(v.label ?? (value === 'all' ? '全部' : value));
+        const active = String(selected) === value;
+        return `<button type="button" class="tray-filter-opt ${active ? 'is-active' : ''}" data-tray-filter="${kind}" data-filter-value="${esc(value)}" aria-pressed="${active}">${esc(label)}</button>`;
+      })
+      .join('');
+  return `<div class="planner-tray-filter-panel" role="dialog" aria-label="筛选英雄：费用、弈子类型、种族与职业">
+    <div class="tray-filter-head"><b>${icon('sliders', 14)} 筛选英雄</b><button type="button" class="planner-tray-filter-close" data-tray-filter-toggle aria-label="关闭筛选">${icon('close', 14)}</button></div>
+    <div class="tray-filter-columns">
+      <section class="tray-filter-column"><h4>费用</h4><div class="tray-filter-opts">${opts('cost', [{ value: 'all', label: '全部' }, ...costs.slice(1).map((c) => ({ value: c, label: `${c} 费` }))], trayCost)}</div></section>
+      <section class="tray-filter-column"><h4>弈子类型</h4><div class="tray-filter-opts">${opts('type', [{ value: 'all', label: '全部' }, ...types.map((t) => ({ value: t, label: t }))], trayType)}</div></section>
+      <section class="tray-filter-column"><h4>种族</h4><div class="tray-filter-opts">${opts('race', [{ value: 'all', label: '全部' }, ...races.map((t) => ({ value: t.id, label: t.name }))], trayRace)}</div></section>
+      <section class="tray-filter-column"><h4>职业</h4><div class="tray-filter-opts">${opts('class', [{ value: 'all', label: '全部' }, ...classes.map((t) => ({ value: t.id, label: t.name }))], trayClass)}</div></section>
+    </div>
+    <div class="tray-filter-foot"><span>已选 ${activeTrayFilterCount()} 项条件</span><button type="button" class="btn btn-ghost btn-sm" data-tray-filter-reset>重置</button><button type="button" class="btn btn-soft btn-sm" data-tray-filter-toggle>完成</button></div>
+  </div>`;
+}
+
 function renderPlannerTray(c) {
   const isItems = trayMode === 'items';
   const costs = ['all', 1, 2, 3, 4, 5];
-  return `<aside class="planner-tray" aria-label="拖拽素材池">
+  const activeFilters = activeTrayFilterCount();
+  return `<aside class="planner-tray" aria-label="拖拽素材池" style="height:${Number(trayHeight) || defaultTrayHeight()}px">
+    <button type="button" class="planner-tray-handle" data-tray-handle aria-label="拖动调整英雄装备栏高度，点击收起或展开">
+      <span class="tray-grip" aria-hidden="true"></span><span class="tray-handle-label">${icon('heroes', 13)} 英雄 / 装备池</span><span class="tray-handle-hint">${(Number(trayHeight) || defaultTrayHeight()) <= 120 ? '展开' : '拖动调整'} ${icon('chevronDown', 12)}</span>
+    </button>
     <div class="planner-tray-tabs" role="tablist" aria-label="拖拽素材类型">
       <button type="button" role="tab" class="planner-tray-tab ${!isItems ? 'is-active' : ''}" aria-selected="${!isItems}" data-tray-mode="champions">${icon('heroes', 15)} 英雄</button>
       <button type="button" role="tab" class="planner-tray-tab ${isItems ? 'is-active' : ''}" aria-selected="${isItems}" data-tray-mode="items">${icon('items', 15)} 装备</button>
     </div>
-    <label class="planner-tray-search" for="planner-tray-search">${icon('search', 15)}<input id="planner-tray-search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="${isItems ? '搜索装备…' : '搜索英雄…'}" value="${esc(trayQuery)}" aria-label="${isItems ? '搜索装备' : '搜索英雄'}"></label>
+    <div class="planner-tray-toolrow">
+      <label class="planner-tray-search" for="planner-tray-search">${icon('search', 15)}<input id="planner-tray-search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="${isItems ? '搜索装备…' : '搜索英雄…'}" value="${esc(trayQuery)}" aria-label="${isItems ? '搜索装备' : '搜索英雄'}"></label>
+      ${isItems ? '' : `<button type="button" class="planner-tray-filter-btn ${trayFilterOpen ? 'is-active' : ''}" data-tray-filter-toggle aria-expanded="${trayFilterOpen}" aria-label="筛选英雄：费用、弈子类型、种族与职业">${icon('sliders', 14)}<span>筛选${activeFilters ? ` ${activeFilters}` : ''}</span></button>`}
+    </div>
     ${
       isItems
         ? ''
@@ -234,7 +323,8 @@ function renderPlannerTray(c) {
             .map((v) => `<button type="button" class="planner-tray-cost-chip ${String(trayCost) === String(v) ? 'is-active' : ''}" data-tray-cost="${v}" aria-pressed="${String(trayCost) === String(v)}">${v === 'all' ? '全部' : `${v}费`}</button>`)
             .join('')}</div>`
     }
-    <p class="planner-tray-hint">${icon('info', 12)}<span>${isItems ? '拖到已上阵英雄上装备（或点装备再点英雄）；每位最多 3 件。' : '拖到棋盘空位上阵（或点英雄再点空位）；同一位英雄只能上阵一次。'}</span></p>
+    ${trayFilterOpen && !isItems ? trayFilterPanelHtml() : ''}
+    <p class="planner-tray-hint">${icon('info', 12)}<span>${isItems ? '上下滑动浏览；长按约 0.2 秒后拖到已上阵英雄上装备（或点装备再点英雄）。' : '上下滑动浏览；长按约 0.2 秒后拖到棋盘空位上阵（或点英雄再点空位）。'}</span></p>
     <div class="planner-tray-list" id="planner-tray-list">${isItems ? trayItemsHtml(c) : trayChampionsHtml(c)}</div>
   </aside>`;
 }
@@ -252,8 +342,8 @@ function renderBoard(c) {
       if (unit) {
         const champion = championOf(unit.id);
         const itemNames = (unit.items || []).map((id) => state.itemById.get(id)?.name || id).join('、');
-        cells.push(`<button class="hex-cell is-filled is-cost-${Number(champion?.cost) || 1} ${moveMode === unit.id ? 'is-moving' : ''}" type="button" data-planner-cell="${index}" aria-label="第${rowName}排第${colName}格：${esc(champion?.name || unit.id)}，${glyphStars(unit.star)}${itemNames ? `，装备 ${esc(itemNames)}` : '，无装备'}。点击编辑">
-          <span class="hex-portrait"><img src="${esc(champion?.asset || '')}" width="42" height="42" alt="" loading="lazy" decoding="async"></span>
+        cells.push(`<button class="hex-cell is-filled is-cost-${Number(champion?.cost) || 1} ${moveMode === unit.id ? 'is-moving' : ''} ${selectedBoardUnit === unit.id ? 'is-selected' : ''}" type="button" data-planner-cell="${index}" aria-label="第${rowName}排第${colName}格：${esc(champion?.name || unit.id)}，${glyphStars(unit.star)}${itemNames ? `，装备 ${esc(itemNames)}` : '，无装备'}。单击编辑，快速点两下移除；可拖到其他格移动或拖回英雄池移除">
+          <span class="hex-portrait"><img src="${esc(champion?.asset || '')}" width="42" height="42" alt="" loading="lazy" decoding="async" draggable="false"></span>
           <span class="hex-stars" aria-hidden="true">${glyphStars(unit.star)}</span>
           ${unit.items?.length ? `<span class="hex-items" aria-hidden="true">${unit.items.map((id) => itemIcon(id, { size: 15 })).join('')}</span>` : ''}
         </button>`);
@@ -381,13 +471,16 @@ function renderPlannerPage() {
   <div class="view view-enter planner-view ${landscapeMode ? 'is-landscape' : ''}">
     <header class="planner-topbar">
       <button class="icon-btn" type="button" data-action="go-back" aria-label="返回上一页">${icon('chevronLeft', 21)}</button>
-      <div class="planner-topbar-title"><b>阵容工坊</b><small>TEAM PLANNER · SET ${esc(state.catalog.setNumber)} · ${esc(state.snapshot?.patch?.label || '')}</small></div>
+      <div class="planner-topbar-title"><b>${landscapeMode ? esc(board.name || '我的阵容') : '阵容工坊'}</b><small>${landscapeMode ? 'TEAM PLANNER' : `TEAM PLANNER · SET ${esc(state.catalog.setNumber)} · ${esc(state.snapshot?.patch?.label || '')}`}</small></div>
       ${
         landscapeMode
           ? `<div class="planner-top-quick">
         <button class="btn btn-soft" type="button" data-planner-import>${icon('download', 14)} 导入阵容码</button>
         <button class="btn btn-ghost" type="button" data-planner-clear ${board.units.length ? '' : 'disabled'}>${icon('trash', 14)} 清空</button>
         <button class="btn btn-primary" type="button" data-planner-save>${icon('book', 14)} 保存</button>
+        <button class="btn btn-ghost icon-only-quick" type="button" data-planner-from-comp aria-label="从阵容库载入" title="从阵容库载入">${icon('comps', 15)}</button>
+        <button class="btn btn-ghost icon-only-quick" type="button" data-planner-share aria-label="分享阵容" title="分享阵容">${icon('share', 15)}</button>
+        ${currentRoute?.params?.code || currentRoute?.params?.compId ? `<button class="btn btn-ghost icon-only-quick" type="button" data-planner-reseed aria-label="${currentRoute?.params?.code ? '重新载入分享码' : '重新载入原阵容'}" title="${currentRoute?.params?.code ? '重新载入分享码' : '重新载入原阵容'}">${icon('refresh', 15)}</button>` : ''}
       </div>`
           : ''
       }
@@ -420,7 +513,7 @@ function renderPlannerPage() {
           <div class="planner-board-stage">
             ${moveMode ? `<div class="planner-move-banner">${icon('compare', 15)} 正在移动「${esc(championOf(moveMode)?.name || '')}」：点击棋盘上的目标格${board.units.some((u) => u.id !== moveMode) ? '（占用格会互换）' : ''}<button class="btn btn-ghost btn-sm" type="button" data-planner-cancel-move>取消</button></div>` : ''}
             ${renderBoard(c)}
-            <p class="planner-board-hint">${icon('info', 13)}<span>拖动英雄池里的英雄到空位上阵（或点选英雄后点空位）；点已上阵英雄可升星、配装备、移动或移除。${activeCount ? `当前已激活 ${activeCount} 项羁绊。` : '上阵英雄后自动计算羁绊。'}</span></p>
+            <p class="planner-board-hint">${icon('info', 13)}<span>英雄池可上下滑动；长按约 0.2 秒再拖到空位上阵（或点英雄再点空位）。单击英雄格稍候可编辑，快速点两下移除；也可把棋盘英雄拖到其他格移动/交换，或拖回英雄池移除。${activeCount ? `当前已激活 ${activeCount} 项羁绊。` : '上阵英雄后自动计算羁绊。'}</span></p>
           </div>
         </div>
         <div class="planner-board-actions">
@@ -915,6 +1008,7 @@ function equipTrayItemToUnit(unit, itemId) {
 }
 
 function cleanupTrayDrag() {
+  if (dragState?.longPressTimer) clearTimeout(dragState.longPressTimer);
   window.removeEventListener('pointermove', handleTrayPointerMove);
   window.removeEventListener('pointerup', handleTrayPointerUp);
   window.removeEventListener('pointercancel', handleTrayPointerCancel);
@@ -922,7 +1016,72 @@ function cleanupTrayDrag() {
   if (dragState?.tile) dragState.tile.classList.remove('is-dragging');
   document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
   document.body.classList.remove('is-planner-dragging');
+  document.body.classList.remove('is-tray-scrolling');
+  stopTrayAutoScroll();
   dragState = null;
+}
+
+function stopTrayAutoScroll() {
+  if (autoScrollFrame != null) cancelAnimationFrame(autoScrollFrame);
+  autoScrollFrame = null;
+}
+
+function startTrayAutoScroll() {
+  if (autoScrollFrame != null) return;
+  const tick = () => {
+    autoScrollFrame = null;
+    if (!dragState || dragState.mode !== 'drag') return;
+    const list = rootRef?.querySelector('.planner-tray-list');
+    if (list) {
+      const rect = list.getBoundingClientRect();
+      const y = dragState.lastY;
+      if (y < rect.top + 34 && list.scrollTop > 0) list.scrollTop -= 10;
+      else if (y > rect.bottom - 34 && list.scrollTop < list.scrollHeight - list.clientHeight) list.scrollTop += 10;
+      else if (y < rect.top || y > rect.bottom) {
+        const delta = y < rect.top ? -12 : 12;
+        list.scrollTop = Math.max(0, Math.min(list.scrollHeight - list.clientHeight, list.scrollTop + delta));
+      }
+    }
+    autoScrollFrame = requestAnimationFrame(tick);
+  };
+  autoScrollFrame = requestAnimationFrame(tick);
+}
+
+function beginTrayDrag(d) {
+  if (dragState !== d || d.mode !== 'pending') return;
+  d.mode = 'drag';
+  d.longPressTimer = null;
+  suppressTrayClickUntil = Date.now() + 260;
+  d.tile.classList.add('is-dragging');
+  d.ghost = document.createElement('div');
+  d.ghost.className = 'planner-drag-ghost';
+  if (d.heroId) {
+    const ch = championOf(d.heroId);
+    d.ghost.innerHTML = `<img src="${esc(ch?.asset || '')}" alt="">`;
+  } else {
+    d.ghost.innerHTML = itemIcon(d.itemId, { size: 42 });
+  }
+  document.body.appendChild(d.ghost);
+  document.body.classList.add('is-planner-dragging');
+  d.ghost.style.transform = `translate(${d.lastX + 14}px, ${d.lastY + 14}px)`;
+  startTrayAutoScroll();
+  try {
+    if (state.prefs.haptics && navigator.vibrate) navigator.vibrate(8);
+  } catch {
+    /* noop */
+  }
+  updateTrayDropHover(d.lastX, d.lastY);
+}
+
+function updateTrayDropHover(x, y) {
+  document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+  const under = document.elementFromPoint(x, y);
+  const cellEl = under?.closest?.('[data-planner-cell]');
+  if (!cellEl || !dragState || dragState.mode !== 'drag') return;
+  const cell = Number(cellEl.dataset.plannerCell);
+  const occupied = board.units.some((u) => u.cell === cell);
+  const compatible = dragState.heroId ? !occupied : occupied;
+  if (compatible) cellEl.classList.add('is-drop-hover');
 }
 
 function handleTrayPointerDown(event) {
@@ -936,12 +1095,16 @@ function handleTrayPointerDown(event) {
     pointerId: event.pointerId,
     x0: event.clientX,
     y0: event.clientY,
+    lastX: event.clientX,
+    lastY: event.clientY,
     heroId: tile.dataset.trayHero || null,
     itemId: tile.dataset.trayItem || null,
     tile,
-    started: false,
+    mode: 'pending',
     ghost: null,
+    longPressTimer: null,
   };
+  dragState.longPressTimer = setTimeout(() => beginTrayDrag(dragState), TRAY_LONG_PRESS_MS);
   window.addEventListener('pointermove', handleTrayPointerMove, { passive: false });
   window.addEventListener('pointerup', handleTrayPointerUp);
   window.addEventListener('pointercancel', handleTrayPointerCancel);
@@ -950,47 +1113,46 @@ function handleTrayPointerDown(event) {
 function handleTrayPointerMove(event) {
   const d = dragState;
   if (!d || event.pointerId !== d.pointerId) return;
-  const dx = event.clientX - d.x0;
-  const dy = event.clientY - d.y0;
-  if (!d.started) {
-    if (Math.hypot(dx, dy) < 7) return;
-    d.started = true;
-    suppressTrayClickUntil = Date.now() + 220;
-    d.tile.classList.add('is-dragging');
-    d.ghost = document.createElement('div');
-    d.ghost.className = 'planner-drag-ghost';
-    if (d.heroId) {
-      const ch = championOf(d.heroId);
-      d.ghost.innerHTML = `<img src="${esc(ch?.asset || '')}" alt="">`;
-    } else {
-      d.ghost.innerHTML = itemIcon(d.itemId, { size: 42 });
-    }
-    document.body.appendChild(d.ghost);
-    document.body.classList.add('is-planner-dragging');
-  }
   event.preventDefault();
-  d.ghost.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`;
-  document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
-  const under = document.elementFromPoint(event.clientX, event.clientY);
-  const cellEl = under?.closest?.('[data-planner-cell]');
-  if (cellEl) {
-    const cell = Number(cellEl.dataset.plannerCell);
-    const occupied = board.units.some((u) => u.cell === cell);
-    const compatible = d.heroId ? !occupied : occupied;
-    if (compatible) cellEl.classList.add('is-drop-hover');
+  if (d.mode === 'pending') {
+    const dx = event.clientX - d.x0;
+    const dy = event.clientY - d.y0;
+    if (Math.hypot(dx, dy) < 6) return;
+    // 直接滑动 = 滚动英雄/装备列表（不进入拖拽）；长按计时在移动时取消。
+    if (d.longPressTimer) clearTimeout(d.longPressTimer);
+    d.longPressTimer = null;
+    d.mode = 'scroll';
+    d.lastY = event.clientY;
+    suppressTrayClickUntil = Date.now() + 320;
+    d.tile.classList.add('is-dragging');
+    document.body.classList.add('is-tray-scrolling');
   }
+  if (d.mode === 'scroll') {
+    const list = d.tile.closest('.planner-tray-list');
+    if (list) list.scrollTop -= event.clientY - d.lastY;
+    d.lastY = event.clientY;
+    return;
+  }
+  d.lastX = event.clientX;
+  d.lastY = event.clientY;
+  d.ghost.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`;
+  updateTrayDropHover(event.clientX, event.clientY);
 }
 
 function handleTrayPointerUp(event) {
   const d = dragState;
   if (!d || event.pointerId !== d.pointerId) return;
-  const started = d.started;
+  const mode = d.mode;
   const heroId = d.heroId;
   const itemId = d.itemId;
-  const under = started ? document.elementFromPoint(event.clientX, event.clientY) : null;
+  const under = mode === 'drag' ? document.elementFromPoint(event.clientX, event.clientY) : null;
   const cellEl = under?.closest?.('[data-planner-cell]');
   cleanupTrayDrag();
-  if (!started) return;
+  if (mode === 'pending') return;
+  if (mode === 'scroll') {
+    suppressTrayClickUntil = Date.now() + 140;
+    return;
+  }
   suppressTrayClickUntil = Date.now() + 220;
   if (!cellEl) return;
   const cell = Number(cellEl.dataset.plannerCell);
@@ -1008,13 +1170,167 @@ function handleTrayPointerCancel(event) {
   cleanupTrayDrag();
 }
 
+function cleanupTrayResize() {
+  window.removeEventListener('pointermove', handleTrayResizeMove);
+  window.removeEventListener('pointerup', handleTrayResizeUp);
+  window.removeEventListener('pointercancel', handleTrayResizeUp);
+  trayResizeState = null;
+}
+
+function handleTrayResizeDown(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const handle = event.target.closest('[data-tray-handle]');
+  if (!handle) return;
+  event.preventDefault();
+  cleanupTrayResize();
+  const tray = handle.closest('.planner-tray');
+  if (!tray) return;
+  trayResizeState = { pointerId: event.pointerId, startY: event.clientY, startHeight: tray.getBoundingClientRect().height, tray, moved: false };
+  window.addEventListener('pointermove', handleTrayResizeMove, { passive: false });
+  window.addEventListener('pointerup', handleTrayResizeUp);
+  window.addEventListener('pointercancel', handleTrayResizeUp);
+}
+
+function handleTrayResizeMove(event) {
+  const r = trayResizeState;
+  if (!r || event.pointerId !== r.pointerId) return;
+  const delta = r.startY - event.clientY;
+  if (Math.abs(delta) > 3) r.moved = true;
+  if (!r.moved) return;
+  event.preventDefault();
+  trayHeight = clamp(Math.round(r.startHeight + delta), 86, 560);
+  r.tray.style.height = `${trayHeight}px`;
+  suppressTrayClickUntil = Date.now() + 220;
+}
+
+function handleTrayResizeUp(event) {
+  const r = trayResizeState;
+  if (!r || event.pointerId !== r.pointerId) return;
+  const moved = r.moved;
+  cleanupTrayResize();
+  if (moved) {
+    saveTrayHeight();
+    suppressTrayClickUntil = Date.now() + 220;
+  }
+}
+
+function cleanupBoardUnitDrag() {
+  window.removeEventListener('pointermove', handleBoardUnitPointerMove);
+  window.removeEventListener('pointerup', handleBoardUnitPointerUp);
+  window.removeEventListener('pointercancel', handleBoardUnitPointerCancel);
+  if (unitDragState?.ghost) unitDragState.ghost.remove();
+  if (unitDragState?.tile) unitDragState.tile.classList.remove('is-dragging');
+  document.querySelectorAll('.hex-cell.is-drop-hover, .hex-cell.is-selected').forEach((el) => el.classList.remove('is-drop-hover'));
+  document.querySelectorAll('.planner-tray.is-remove-hover').forEach((el) => el.classList.remove('is-remove-hover'));
+  document.body.classList.remove('is-planner-dragging');
+  unitDragState = null;
+}
+
+function handleBoardUnitPointerDown(event) {
+  if (moveMode) return;
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const cellEl = event.target.closest('.hex-cell.is-filled');
+  if (!cellEl) return;
+  const unit = board.units.find((u) => u.cell === Number(cellEl.dataset.plannerCell));
+  if (!unit) return;
+  event.preventDefault();
+  cleanupBoardUnitDrag();
+  unitDragState = { pointerId: event.pointerId, x0: event.clientX, y0: event.clientY, unitId: unit.id, tile: cellEl, started: false, ghost: null };
+  window.addEventListener('pointermove', handleBoardUnitPointerMove, { passive: false });
+  window.addEventListener('pointerup', handleBoardUnitPointerUp);
+  window.addEventListener('pointercancel', handleBoardUnitPointerCancel);
+}
+
+function handleBoardUnitPointerMove(event) {
+  const d = unitDragState;
+  if (!d || event.pointerId !== d.pointerId) return;
+  if (!d.started) {
+    if (Math.hypot(event.clientX - d.x0, event.clientY - d.y0) < 7) return;
+    d.started = true;
+    suppressBoardClickUntil = Date.now() + 300;
+    if (pendingUnitTap) {
+      clearTimeout(pendingUnitTap.timer);
+      pendingUnitTap = null;
+    }
+    d.tile.classList.add('is-dragging');
+    d.ghost = document.createElement('div');
+    d.ghost.className = 'planner-drag-ghost is-unit-ghost';
+    const ch = championOf(d.unitId);
+    d.ghost.innerHTML = `<img src="${esc(ch?.asset || '')}" alt="">`;
+    document.body.appendChild(d.ghost);
+    document.body.classList.add('is-planner-dragging');
+  }
+  event.preventDefault();
+  d.ghost.style.transform = `translate(${event.clientX + 14}px, ${event.clientY + 14}px)`;
+  document.querySelectorAll('.hex-cell.is-drop-hover').forEach((el) => el.classList.remove('is-drop-hover'));
+  document.querySelectorAll('.planner-tray.is-remove-hover').forEach((el) => el.classList.remove('is-remove-hover'));
+  const under = document.elementFromPoint(event.clientX, event.clientY);
+  const trayEl = under?.closest?.('.planner-tray');
+  if (trayEl) {
+    trayEl.classList.add('is-remove-hover');
+    d.ghost.classList.add('is-remove-ghost');
+    return;
+  }
+  d.ghost.classList.remove('is-remove-ghost');
+  const cellEl = under?.closest?.('[data-planner-cell]');
+  if (cellEl && Number(cellEl.dataset.plannerCell) !== board.units.find((u) => u.id === d.unitId)?.cell) cellEl.classList.add('is-drop-hover');
+}
+
+function removeUnitFromBoard(unitId, message = '') {
+  const name = championOf(unitId)?.name || '英雄';
+  if (pendingUnitTap) {
+    clearTimeout(pendingUnitTap.timer);
+    pendingUnitTap = null;
+  }
+  board.units = board.units.filter((u) => u.id !== unitId);
+  selectedBoardUnit = null;
+  moveMode = null;
+  saveDraft();
+  repaint();
+  showToast(message || `已移除 ${name}`);
+}
+
+function handleBoardUnitPointerUp(event) {
+  const d = unitDragState;
+  if (!d || event.pointerId !== d.pointerId) return;
+  const started = d.started;
+  const unitId = d.unitId;
+  const under = started ? document.elementFromPoint(event.clientX, event.clientY) : null;
+  const trayEl = under?.closest?.('.planner-tray');
+  const cellEl = under?.closest?.('[data-planner-cell]');
+  cleanupBoardUnitDrag();
+  if (!started) return;
+  suppressBoardClickUntil = Date.now() + 300;
+  if (trayEl) {
+    removeUnitFromBoard(unitId, `已移除 ${championOf(unitId)?.name || '英雄'}（拖回英雄池）`);
+    return;
+  }
+  if (!cellEl) return;
+  const targetCell = Number(cellEl.dataset.plannerCell);
+  const current = board.units.find((u) => u.id === unitId);
+  if (!current || current.cell === targetCell) return;
+  const name = championOf(unitId)?.name || '英雄';
+  board = moveUnit(board, unitId, targetCell);
+  selectedBoardUnit = null;
+  pendingUnitTap = null;
+  saveDraft();
+  repaint();
+  showToast(`已移动 ${name} 的站位`);
+}
+
+function handleBoardUnitPointerCancel(event) {
+  if (!unitDragState || event.pointerId !== unitDragState.pointerId) return;
+  cleanupBoardUnitDrag();
+}
+
 async function handlePageClick(event) {
-  if (Date.now() < suppressTrayClickUntil) return;
+  if (Date.now() < suppressTrayClickUntil || Date.now() < suppressBoardClickUntil) return;
   const page = event.currentTarget;
   const cellEl = event.target.closest('[data-planner-cell]');
   if (cellEl) {
     const cell = Number(cellEl.dataset.plannerCell);
     if (moveMode) {
+      if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
       const name = championOf(moveMode)?.name || '英雄';
       board = moveUnit(board, moveMode, cell);
       moveMode = null;
@@ -1025,13 +1341,73 @@ async function handlePageClick(event) {
     }
     const occupant = board.units.find((u) => u.cell === cell);
     if (occupant) {
-      if (selectedTrayItem) equipTrayItemToUnit(occupant, selectedTrayItem);
-      else openUnitEditor(occupant.id);
+      if (selectedTrayItem) {
+        equipTrayItemToUnit(occupant, selectedTrayItem);
+        return;
+      }
+      // 双击移除：第一次点击高亮并延时打开编辑；相同英雄在 260ms 内再次点击则直接移除。
+      if (pendingUnitTap && pendingUnitTap.id === occupant.id) {
+        clearTimeout(pendingUnitTap.timer);
+        pendingUnitTap = null;
+        removeUnitFromBoard(occupant.id, `已移除 ${championOf(occupant.id)?.name || '英雄'}（双击）`);
+        return;
+      }
+      if (pendingUnitTap) {
+        clearTimeout(pendingUnitTap.timer);
+        pendingUnitTap = null;
+      }
+      selectedBoardUnit = occupant.id;
+      document.querySelectorAll('.hex-cell.is-selected').forEach((el) => {
+        if (el !== cellEl) el.classList.remove('is-selected');
+      });
+      cellEl.classList.add('is-selected');
+      const targetId = occupant.id;
+      const timer = setTimeout(() => {
+        if (pendingUnitTap && pendingUnitTap.id === targetId && pendingUnitTap.timer === timer) {
+          pendingUnitTap = null;
+          if (unitById(targetId)) openUnitEditor(targetId);
+        }
+      }, 320);
+      pendingUnitTap = { id: targetId, timer };
+      return;
     } else if (selectedTrayHero) {
+      if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
       placeHeroAtCell(selectedTrayHero, cell);
     } else {
+      if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
       showToast('从英雄池拖动英雄到空位，或先点选一个英雄再点空位');
     }
+    return;
+  }
+  const trayHandleEl = event.target.closest('[data-tray-handle]');
+  if (trayHandleEl) {
+    const current = Number(trayHeight) || defaultTrayHeight();
+    trayHeight = current <= 120 ? Math.max(300, defaultTrayHeight()) : 90;
+    saveTrayHeight();
+    repaint();
+    return;
+  }
+  const filterToggleEl = event.target.closest('[data-tray-filter-toggle]');
+  if (filterToggleEl) {
+    trayFilterOpen = !trayFilterOpen;
+    repaint();
+    return;
+  }
+  const filterResetEl = event.target.closest('[data-tray-filter-reset]');
+  if (filterResetEl) {
+    resetTrayFilters();
+    repaint();
+    return;
+  }
+  const filterOptEl = event.target.closest('[data-tray-filter]');
+  if (filterOptEl) {
+    const kind = filterOptEl.dataset.trayFilter;
+    const value = filterOptEl.dataset.filterValue || 'all';
+    if (kind === 'cost') trayCost = value === 'all' ? 'all' : Number(value);
+    else if (kind === 'type') trayType = trayType === value ? 'all' : value;
+    else if (kind === 'race') trayRace = trayRace === value ? 'all' : value;
+    else if (kind === 'class') trayClass = trayClass === value ? 'all' : value;
+    repaint();
     return;
   }
   const trayTab = event.target.closest('[data-tray-mode]');
@@ -1040,7 +1416,8 @@ async function handlePageClick(event) {
     if (nextMode !== trayMode) {
       trayMode = nextMode;
       trayQuery = '';
-      trayCost = 'all';
+      resetTrayFilters();
+      trayFilterOpen = false;
       selectedTrayHero = null;
       selectedTrayItem = null;
       repaint();
@@ -1049,7 +1426,8 @@ async function handlePageClick(event) {
   }
   const trayCostBtn = event.target.closest('[data-tray-cost]');
   if (trayCostBtn) {
-    trayCost = trayCostBtn.dataset.trayCost === 'all' ? 'all' : Number(trayCostBtn.dataset.trayCost);
+    const nextCost = trayCostBtn.dataset.trayCost === 'all' ? 'all' : Number(trayCostBtn.dataset.trayCost);
+    trayCost = String(trayCost) === String(nextCost) ? 'all' : nextCost;
     selectedTrayHero = null;
     repaint();
     return;
@@ -1075,6 +1453,10 @@ async function handlePageClick(event) {
     updateBoardName();
     landscapeMode = !landscapeMode;
     rememberLandscape();
+    trayHeight = loadTrayHeight();
+    trayFilterOpen = false;
+    if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
+    selectedBoardUnit = null;
     applyDeviceOrientation(landscapeMode ? 'landscape' : 'portrait');
     repaint();
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
@@ -1162,6 +1544,8 @@ function bind(root) {
   if (!page) return;
   page.addEventListener('click', handlePageClick);
   page.addEventListener('pointerdown', handleTrayPointerDown);
+  page.addEventListener('pointerdown', handleTrayResizeDown);
+  page.addEventListener('pointerdown', handleBoardUnitPointerDown);
   const traySearch = page.querySelector('#planner-tray-search');
   if (traySearch) {
     traySearch.addEventListener('input', () => {
@@ -1206,6 +1590,10 @@ export function resetPlannerForRoute(route) {
 
 /** 离开阵容工坊时恢复竖屏（仅当用了应用内横屏切换时），避免其他页面保持横屏。 */
 export function leavePlanner() {
+  if (pendingUnitTap) { clearTimeout(pendingUnitTap.timer); pendingUnitTap = null; }
+  cleanupBoardUnitDrag();
+  cleanupTrayDrag();
+  cleanupTrayResize();
   if (!landscapeMode) return;
   landscapeMode = false;
   selectedTrayHero = null;

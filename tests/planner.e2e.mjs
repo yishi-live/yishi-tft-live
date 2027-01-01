@@ -133,6 +133,17 @@ async function main() {
   /* 新拖拽模式：英雄池搜索 → 拖动英雄到棋盘空位 */
   assert.equal(await page.locator('[data-planner-add]').count(), 0, '旧的加号“添加英雄”按钮应已移除');
   assert.ok(await page.locator('.planner-tray').isVisible(), '应有英雄/装备拖拽池');
+  assert.ok(await page.locator('[data-tray-handle]').isVisible(), '英雄/装备池应有可拖动的高度条');
+  // 直接滑动 = 滚动列表（不能立刻变成拖拽）
+  const beforeScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  const scrollTileBox = await page.locator('.planner-tray-champ').first().boundingBox();
+  await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2 - 70, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(250);
+  const afterScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  assert.ok(afterScroll > beforeScroll + 20, `直接滑动英雄池应向上滚动列表，scrollTop ${beforeScroll} -> ${afterScroll}`);
   await page.fill('#planner-tray-search', '德莱文');
   await page.waitForTimeout(250);
   await page.evaluate(() => {
@@ -147,6 +158,7 @@ async function main() {
   assert.ok(tileBox && cellBox, '英雄池图标与棋盘格应在视口内可拖动');
   await page.mouse.move(tileBox.x + tileBox.width / 2, tileBox.y + tileBox.height / 2);
   await page.mouse.down();
+  await page.waitForTimeout(230);
   await page.mouse.move(tileBox.x + tileBox.width / 2 + 10, tileBox.y + tileBox.height / 2 + 10, { steps: 2 });
   await page.waitForTimeout(80);
   let hoveredCell = '';
@@ -165,7 +177,24 @@ async function main() {
   assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/);
   assert.match(await page.locator('.planner-pop-badge').innerText(), /1\s*\/\s*10/);
   assert.ok((await page.locator('.planner-trait-row').count()) >= 1);
-  ok('我的 Star 入口；移除加号“添加英雄”改为英雄池拖拽上阵；人口与羁绊实时更新');
+  // 筛选：费用 + 弈子类型 + 种族 + 职业
+  await page.fill('#planner-tray-search', '');
+  await page.waitForTimeout(200);
+  const unfilteredCount = await page.locator('.planner-tray-champ').count();
+  await page.locator('.planner-tray-filter-btn').click();
+  await page.waitForSelector('.planner-tray-filter-panel', { timeout: 5000 });
+  const filterPanelText = await page.locator('.planner-tray-filter-panel').innerText();
+  assert.match(filterPanelText, /费用[\s\S]*弈子类型[\s\S]*种族[\s\S]*职业/);
+  await page.locator('[data-tray-filter="race"][data-filter-value]').filter({ hasText: '心之钢' }).click();
+  await page.waitForTimeout(250);
+  const filteredCount = await page.locator('.planner-tray-champ').count();
+  assert.ok(filteredCount > 0 && filteredCount < unfilteredCount, `种族筛选应缩小英雄池，${unfilteredCount} -> ${filteredCount}`);
+  assert.match(await page.locator('.planner-tray-filter-btn').innerText(), /筛选\s*1/);
+  await page.locator('.planner-tray-filter-panel [data-tray-filter-reset]').click();
+  await page.waitForTimeout(200);
+  await page.locator('.planner-tray-filter-close').click();
+  await page.waitForTimeout(200);
+  ok('我的 Star 入口；直接滑动滚动英雄池；长按约 0.2 秒后拖拽上阵；费用/类型/种族/职业筛选；人口与羁绊实时更新');
 
   /* 升星、装备 */
   await page.locator('[data-planner-cell="3"]').click();
@@ -446,9 +475,20 @@ async function main() {
   await page.locator('[data-planner-orientation]').click();
   await page.waitForTimeout(450);
   assert.ok((await page.locator('.planner-view').getAttribute('class')).includes('is-landscape'), '点击后应切到横屏布局');
-  await page.setViewportSize({ width: 873, height: 393 });
+  await page.setViewportSize({ width: 800, height: 336 });
   await page.waitForTimeout(450);
   assert.ok(await page.locator('.planner-top-quick').isVisible(), '横屏顶栏应显示导入/清空/保存快捷操作');
+  assert.ok(await page.locator('.planner-top-quick [data-planner-from-comp]').count(), '横屏顶栏应保留从阵容库载入入口');
+  assert.ok(await page.locator('.planner-top-quick [data-planner-share]').count(), '横屏顶栏应保留分享入口');
+  const firstScreen = await page.evaluate(() => {
+    const vh = window.innerHeight;
+    const tiles = [...document.querySelectorAll('.planner-tray-champ')].map((el) => el.getBoundingClientRect());
+    const rows = [...document.querySelectorAll('.hex-row')].map((el) => el.getBoundingClientRect());
+    const board = document.querySelector('.hex-board').getBoundingClientRect();
+    return { vh, firstTileTop: tiles[0]?.top, firstTileBottom: tiles[0]?.bottom, tilesInView: tiles.filter((r) => r.top >= 0 && r.bottom <= vh).length, rowBottoms: rows.map((r) => r.bottom), boardBottom: board.bottom, boardTop: board.top };
+  });
+  assert.ok(firstScreen.tilesInView >= 1, `横屏首屏应露出英雄格子，实际 ${JSON.stringify(firstScreen)}`);
+  assert.ok(firstScreen.rowBottoms.length === 4 && firstScreen.rowBottoms.every((b) => b <= firstScreen.vh + 1), `横屏首屏应完整显示 4 排棋盘，实际 ${JSON.stringify(firstScreen)}`);
   const landscapeGeo = await page.evaluate(() => {
     const tray = document.querySelector('.planner-tray').getBoundingClientRect();
     const board = document.querySelector('.hex-board').getBoundingClientRect();
@@ -500,6 +540,35 @@ async function main() {
   await page.evaluate(() => localStorage.removeItem('yishi:v1:test-startup-update'));
   ok('启动更新开屏提示：默认自动检查并弹出、显示新版本引导与“下次不再提示”勾选项，勾选后持久生效');
 
+  /* 移除手势：双击英雄格；把棋盘英雄拖回英雄池 */
+  const doubleBefore = await page.locator('.hex-cell.is-filled').count();
+  assert.ok(doubleBefore > 0, '应已有上阵英雄用于移除手势测试');
+  await page.locator('.hex-cell.is-filled').first().click();
+  await page.waitForTimeout(90);
+  await page.locator('.hex-cell.is-filled').first().click();
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore - 1, '快速点两下英雄格应移除该英雄');
+  ok('双击已上阵英雄格可直接移除（单击则稍候打开编辑）');
+
+  const dragOffBefore = await page.locator('.hex-cell.is-filled').count();
+  await page.evaluate(() => {
+    const el = document.querySelector('.planner-workspace');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+  });
+  await page.waitForTimeout(200);
+  const offUnitBox = await page.locator('.hex-cell.is-filled').first().boundingBox();
+  const offTrayBox = await page.locator('.planner-tray').boundingBox();
+  assert.ok(offUnitBox && offTrayBox, '拖回英雄池时角色格与英雄池应在视口内');
+  await page.mouse.move(offUnitBox.x + offUnitBox.width / 2, offUnitBox.y + offUnitBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(offUnitBox.x + offUnitBox.width / 2 - 12, offUnitBox.y + offUnitBox.height / 2 - 12, { steps: 3 });
+  await page.mouse.move(offTrayBox.x + offTrayBox.width / 2, offTrayBox.y + offTrayBox.height / 2, { steps: 10 });
+  await page.waitForTimeout(150);
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), dragOffBefore - 1, '把棋盘英雄拖回英雄池应移除该英雄');
+  ok('把棋盘英雄拖回英雄池即移除；拖到其他格可移动/交换');
+
   /* 桌面视口：两栏布局，无横向溢出 */
   const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
   const dpage = await dctx.newPage();
@@ -522,6 +591,73 @@ async function main() {
   await cleanShot(dpage, 'planner-desktop');
   await dctx.close();
   ok('桌面视口：两栏布局、无横向溢出并生成截图');
+
+  /* 真实触摸事件（CDP touch）验证：直接滑动滚动英雄池；长按后拖动上阵 */
+  const tctx = await browser.newContext({
+    viewport: { width: 393, height: 873 },
+    deviceScaleFactor: 1,
+    isMobile: true,
+    hasTouch: true,
+    locale: 'zh-CN',
+    timezoneId: 'Asia/Shanghai',
+    userAgent: 'Mozilla/5.0 (Linux; Android 12; Redmi K40) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+  });
+  const tpage = await tctx.newPage();
+  attachErrors(tpage, 'touch');
+  await tpage.goto(`${BASE}/#/planner`, { waitUntil: 'domcontentloaded' });
+  await tpage.waitForSelector('.planner-view', { timeout: 20000 });
+  await tpage.waitForTimeout(300);
+  const touchClient = await tctx.newCDPSession(tpage);
+  const touchSend = async (type, x, y) => touchClient.send('Input.dispatchTouchEvent', {
+    type,
+    touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }],
+  });
+  await tpage.evaluate(() => {
+    const el = document.querySelector('.planner-workspace');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+  });
+  await tpage.waitForTimeout(200);
+  const touchTile = await tpage.locator('.planner-tray-champ').first().boundingBox();
+  assert.ok(touchTile, '触摸测试的英雄格应在视口内');
+  const tx = touchTile.x + touchTile.width / 2;
+  const ty = touchTile.y + touchTile.height / 2;
+  await touchSend('touchStart', tx, ty);
+  for (const dy of [14, 30, 50, 72]) {
+    await touchSend('touchMove', tx, ty - dy);
+    await tpage.waitForTimeout(18);
+  }
+  await touchSend('touchEnd');
+  await tpage.waitForTimeout(350);
+  const touchScrollTop = await tpage.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  assert.ok(touchScrollTop > 20, `触摸直接滑动应滚动英雄池，实际 scrollTop=${touchScrollTop}`);
+  assert.equal(await tpage.locator('.hex-cell.is-filled').count(), 0, '直接滑动不应误上阵英雄');
+  await tpage.fill('#planner-tray-search', '德莱文');
+  await tpage.waitForTimeout(250);
+  await tpage.evaluate(() => {
+    const el = document.querySelector('.planner-workspace');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+  });
+  await tpage.waitForTimeout(200);
+  const touchTile2 = await tpage.locator('.planner-tray-champ').first().boundingBox();
+  const touchCell = await tpage.locator('[data-planner-cell="3"]').boundingBox();
+  assert.ok(touchTile2 && touchCell, '长按拖拽测试的英雄格与棋盘格应在视口内');
+  const tx2 = touchTile2.x + touchTile2.width / 2;
+  const ty2 = touchTile2.y + touchTile2.height / 2;
+  await touchSend('touchStart', tx2, ty2);
+  await tpage.waitForTimeout(240);
+  assert.ok(await tpage.locator('.planner-drag-ghost').count(), '触摸长按约 0.2 秒后应开始拖拽');
+  for (let step = 1; step <= 8; step += 1) {
+    const cx = tx2 + ((touchCell.x + touchCell.width / 2 - tx2) * step) / 8;
+    const cy = ty2 + ((touchCell.y + touchCell.height / 2 - ty2) * step) / 8;
+    await touchSend('touchMove', cx, cy);
+    await tpage.waitForTimeout(22);
+  }
+  await tpage.waitForTimeout(120);
+  await touchSend('touchEnd');
+  await tpage.waitForTimeout(400);
+  assert.match(await tpage.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/, '触摸长按拖动应把英雄放到目标格');
+  await tctx.close();
+  ok('真实触摸事件：直接滑动滚动英雄池不误拖；长按约 0.2 秒后拖拽上阵成功');
 
   assert.equal(pageErrors.length, 0, `页面异常：${pageErrors.join(' | ')}`);
   assert.equal(consoleErrors.length, 0, `控制台错误：${consoleErrors.join(' | ')}`);
