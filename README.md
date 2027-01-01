@@ -29,7 +29,7 @@
 
 **Android 适配（v1.0.3 起）**：应用内自带只监听 `127.0.0.1` 的静态资源服务，WebView 不再通过请求拦截提供 `index.html`/CSS/JS，避免系统 WebView 版本差异导致的“深色背景 + 未样式文本”空白页；启动 15 秒仍没有完成时会弹出原生诊断提示（更新系统 WebView / 重新加载 / 退出）。外部链接（更新下载与 Release 详情）交给系统浏览器打开。应用内「我的 → 检查更新」可查看最新 GitHub Release 并前往下载，本版本新增阵容工坊且完全离线可用。
 
-> 这是自签名安装包，未上架应用商店，因此需要“允许安装未知应用”。SHA-256、签名证书指纹与构建信息见 [dist/apk-info.json](dist/apk-info.json)。已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装并验证 v1.2.2（启动首页、我的 Star、工坊拖拽池/长按拖拽/触摸滚动/横竖屏）；其他机型首次安装仍建议实际走一遍。
+> 这是自签名安装包，未上架应用商店，因此需要“允许安装未知应用”。SHA-256、签名证书指纹与构建信息见 [dist/apk-info.json](dist/apk-info.json)。已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装并启动 v1.2.2；v1.2.1 真机已验证首页、我的 Star、工坊拖拽池/横竖屏与触摸滚动/长按拖拽；v1.2.2 的撤销/大屏筛选/横屏外框已由自动化回归覆盖；其他机型首次安装仍建议实际走一遍。
 
 ### 不安装 APK？直接用手机浏览器体验（PWA）
 
@@ -218,7 +218,7 @@ pnpm run build:client
 - Android 版没有服务端 SSE，数据层刷新成功后用 `yishi-local-updated` 自定义事件通知页面，行为与 Web 版 SSE 一致；「我的 → 分享」为 APK 专属说明（不再显示无效二维码）；单页数据分享会复制纯文案，不会附带 `appassets` 无效链接。
 - **检查更新**：`我的 → 应用更新 → 检查更新` 在用户点击时请求 `https://api.github.com/repos/yishi-live/yishi-tft-live/releases/latest`，与内置版本 `__YISHI_VERSION__` 比较；有新版本时展示版本号、更新说明、APK 大小与下载按钮，下载打开系统浏览器；已是最新时给出明确提示；失败/限流时显示原因与 Releases 页面链接。CSP 仅额外允许 `https://api.github.com`，不会后台上报设备信息。
 
-> 已通过 ADB 在华为畅享 70z（Android 10 / API 29）上实际执行安装、启动与横竖屏验证；触摸滚动/长按拖拽由 CDP touch 在移动仿真中验证（非 ADB 真机自动化，见下）。已验证：APK 构建/v2+v3 签名校验/zipalign、`aapt2 dump badging`/清单属性、`zip` 完整性、DEX/资源/内置种子/脚本结构，以及用 Playwright 模拟 Android 资源与 CORS 转发跑通 APK 内置 Web 包的核心流程（`tests/apk-web.e2e.mjs`，9 项，含“检查更新”新版本提示与下载链接、**阵容工坊离线添加/保存**）。**用户反馈手机入口曾出现无样式深色空白页**：已把 Android 主加载路径改为本机回环 HTTP 服务并加原生失败提示，同时修复 PWA Service Worker 关键壳缓存不完整的问题；这两项修复仍需在红米 K40 上复测确认。如仍异常，请确认系统 WebView 已更新并反馈画面/机型系统版本。
+> 已通过 ADB 在华为畅享 70z（Android 10 / API 29）上实际执行安装并启动 v1.2.2；v1.2.1 真机已验证横竖屏；触摸滚动/长按拖拽由 CDP touch 在移动仿真中验证（非 ADB 真机自动化，见下）。已验证：APK 构建/v2+v3 签名校验/zipalign、`aapt2 dump badging`/清单属性、`zip` 完整性、DEX/资源/内置种子/脚本结构，以及用 Playwright 模拟 Android 资源与 CORS 转发跑通 APK 内置 Web 包的核心流程（`tests/apk-web.e2e.mjs`，9 项，含“检查更新”新版本提示与下载链接、**阵容工坊离线添加/保存**）。**用户反馈手机入口曾出现无样式深色空白页**：已把 Android 主加载路径改为本机回环 HTTP 服务并加原生失败提示，同时修复 PWA Service Worker 关键壳缓存不完整的问题；这两项修复仍需在红米 K40 上复测确认。如仍异常，请确认系统 WebView 已更新并反馈画面/机型系统版本。
 
 **从源码重新构建**
 
@@ -418,8 +418,8 @@ tft-live/
 │  ├─ unit.test.mjs   11 组统计/归一化/真实数据完整性测试
 │  ├─ planner.test.mjs 11 组阵容工坊纯逻辑测试（站位码/羁绊/纹章/建议/匹配/本机保存）
 │  ├─ e2e.mjs         13 组真实 Edge 端到端断言（含 SSE 与离线 PWA）
-│  ├─ planner.e2e.mjs 19 项阵容工坊真实 Edge 端到端（添加/升星/装备/移动/纹章/保存/分享/导入/深链/匹配/响应式）
-│  ├─ apk-web.e2e.mjs 8 组 APK 内置 Web 数据层、CORS 代理与“检查更新”测试
+│  ├─ planner.e2e.mjs 24 项阵容工坊真实 Edge 端到端（拖拽/触摸滚动与长按、筛选、横屏首屏、撤销移除、双击/拖回移除、保存/分享/导入/深链/匹配/响应式）
+│  ├─ apk-web.e2e.mjs 9 组 APK 内置 Web 数据层、CORS 代理与“检查更新”测试
 │  ├─ audit.mjs       axe-core WCAG 2.1 A/AA 审计（15 个页面状态，含阵容工坊）
 │  ├─ screenshots.mjs 交付截图与 manifest 截图生成
 │  └─ output/         最近一次单元/E2E/审计日志与审计 JSON（本地生成，已 gitignore，不随仓库/zip 发布；截图在 docs/screenshots）
@@ -442,9 +442,9 @@ tft-live/
 |---|---|---|
 | 单元测试 | `node --test tests/unit.test.mjs tests/planner.test.mjs` | **22 / 22 通过**（原 11 + 阵容工坊 11） |
 | 端到端 | `node tests/e2e.mjs` | **13 组断言全部通过**（首页、英雄榜、详情、阵容、装备/羁绊、我的、对比、筛选持久化、手动刷新、SSE、离线 PWA、多尺寸、无错误） |
-| 阵容工坊端到端 | `node tests/planner.e2e.mjs` | **19 / 19 项通过**（添加英雄、升星、装备、补羁绊建议、移动、纹章计数、保存/刷新持久化、分享、篡改拒绝、导入、深链、无效深链、载入阵容、手牌匹配、桌面两栏、无控制台错误） |
+| 阵容工坊端到端 | `node tests/planner.e2e.mjs` | **24 / 24 项通过**（拖拽/触摸滚动与长按、费用/类型/种族/职业筛选、移动端 44px 触摸目标、横屏 800×336 首屏、5 秒撤销、双击与拖回移除、保存/刷新、分享/导入/深链、手牌匹配、桌面两栏、无控制台错误） |
 | **Android APK** | `pnpm run build:apk` + `pnpm run test:apk-web` | **APK 4.67 MB（4,909,083 字节）构建/签名成功**；`apksigner`/`zipalign`/`aapt2` 通过；APK Web 数据链路 **9 / 9 组通过**（离线种子、直连刷新、筛选、详情、降级、APK 分享、**检查更新**、**阵容工坊离线添加/保存**） |
-| 可访问性 | `node tests/audit.mjs` | **15 个页面状态，WCAG 2.1 A/AA 违规节点 0**（axe-core 4.14.1；含阵容工坊空白/添加抽屉/载入阵容） |
+| 可访问性 | `node tests/audit.mjs` | **15 个页面状态，WCAG 2.1 A/AA 违规节点 0**（axe-core 4.14.1；含阵容工坊空白/英雄池选中/载入阵容） |
 | 视觉/视口 | 开发期视口研究审计（结果见 `docs/viewport-audit-summary.json`）+ e2e 多尺寸段 | 6 种视口无页面级横向溢出；关键页面已逐张截图人工走查 |
 | 测试依赖 | `playwright-core@1.66.1`（使用系统 Edge）、`axe-core`、`esbuild` | 均为 devDependencies |
 

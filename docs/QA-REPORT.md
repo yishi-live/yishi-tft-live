@@ -10,14 +10,14 @@
 | # | 要求 | 证据 | 结果 |
 |---|---|---|---|
 | 1 | 手机实时查看的英雄胜率核心 | 英雄榜 94 位英雄，登顶率/前四率/登场率/平均名次与评级；`tests/e2e.mjs` 首页、英雄榜、排序、筛选、加载更多；`tests/unit.test.mjs` 统计口径 | ✅ |
-| 2 | 可在手机上以软件（应用）形态使用 | PWA manifest（standalone、portrait、图标、快捷方式、4 张安装截图）；Service Worker 离线接管；**真实 Android APK（4.64MB，内置页面/素材/12 种子，手机直连更新）**；安装指引 | ✅ |
+| 2 | 可在手机上以软件（应用）形态使用 | PWA manifest（standalone、portrait、图标、快捷方式、4 张安装截图）；Service Worker 离线接管；**真实 Android APK（4.67MB / 4,909,083 字节，内置页面/素材/12 种子，手机直连更新）**；安装指引 | ✅ |
 | 3 | 主要适配红米 K40（393×873 CSS 像素 / 2.75x） | 所有正式截图以 1081×2401 物理像素生成；安全区、触控、底部导航、详情操作条均按手机优先设计；e2e 该视口全流程通过 | ✅ |
 | 4 | 兼容多款手机 | 360×740、375×667、412×915、430×932、1366×900 下横向溢出检查均为 0；`docs/viewport-audit-summary.json` 与 e2e 多尺寸段 | ✅ |
 | 5 | 实时刷新与真实数据 | 真实 MetaTFT 19.2b 数据；TTL 5 分钟；调度器；SSE 推送实测（e2e 第 9 组）；手动刷新、过期降级与快照兜底 | ✅ |
 | 6 | 探索并实现其他有价值功能 | 英雄详情近 7 日均名走势、动量窗口、热门三件套；阵容雷达与详情；装备与羁绊榜；2–3 位英雄对比；收藏；全局搜索；筛选；分享二维码；离线缓存；**v1.2.2 阵容工坊**（调研竞品后落地可交互站位板/实时羁绊与纹章/补羁绊建议/手牌匹配/本机保存/中文校验站位码） | ✅ |
 | 7 | 质量与可访问性 | 22/22 单元测试（原 11 + 阵容工坊 11）；13/13 端到端断言组；阵容工坊 E2E 24/24；APK Web 数据链路 9/9 组；axe-core WCAG 2.1 A/AA 15 个状态 0 违规；22 张交付截图走查 | ✅ |
 | 8 | 可运行交付与文档 | `start.cmd` / `start-tunnel.cmd` / `start.sh` / Dockerfile；Node 服务；种子快照；README、数据方法论文档、本报告、截图；APK 构建脚本与 Android 技术文档 | ✅ |
-| 9 | Android APK 可直接安装 | `dist/yishi-tft-android-v1.2.2.apk`：aapt2 构建、apksigner v2/v3 校验通过、zipalign 通过、badging 正确（versionCode 11/1.2.2）；APK 内 Web 包模拟测试 9/9；**已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装、启动、横竖屏与触摸手势验证** | ✅（真机已安装验证） |
+| 9 | Android APK 可直接安装 | `dist/yishi-tft-android-v1.2.2.apk`：aapt2 构建、apksigner v2/v3 校验通过、zipalign 通过、badging 正确（versionCode 11/1.2.2）；APK 内 Web 包模拟测试 9/9；**已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装并启动 v1.2.2；v1.2.1 真机已验证横竖屏与触摸；v1.2.2 自动化回归通过** | ✅（真机已安装验证） |
 | 10 | 新增「检查更新」并修复手机空白页 | 我的 → 应用更新 → 检查更新：mock GitHub Releases（v9.9.9）展示新版本/说明/APK 链接，E2E 通过；Android 主加载改回环 HTTP + 15 秒看门狗原生提示；PWA SW 关键壳原子缓存 + 离线修复页；详见 2.5 与“视觉走查记录” | ✅（自动化/静态通过；真机待用户复测） |
 | 11 | 调研同类云顶软件并整合受好评的独特功能（v1.2.2） | `docs/COMPETITIVE-RESEARCH.md` 记录 Tactician's Forge、DataTFT、TFTForge.gg、云顶工具箱、云顶攻略助手、MetaTFT 等来源与取舍；落地「阵容工坊」；`tests/planner.test.mjs` 11/11、`tests/planner.e2e.mjs` 24/24、`tests/apk-web.e2e.mjs` 新增 APK 内阵容工坊检查 | ✅（自动化为本地真实数据与 mock 环境；无真机） |
 
@@ -118,13 +118,13 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 7. **检查更新**：点击“我的 → 应用更新 → 检查更新”，mock GitHub Releases 返回 v9.9.9，UI 显示“发现新版本”、更新说明与 APK 下载链接，GitHub API 被调用 1 次。
 8. 全流程无页面异常、无阻断性控制台错误。
 
-**验证边界（必须如实说明）**：已通过 ADB 在华为畅享 70z（Android 10 / API 29）上执行 `adb install`、启动应用并验证首页、我的 Star 入口、阵容工坊拖拽池与横竖屏；触摸滚动/长按拖拽由 CDP touch 在移动仿真验证（非 ADB 真机自动化）。已完成的是：APK 真实构建、v2/v3 签名校验、zipalign、aapt2 badging/xmltree 清单校验、zip 完整性、APK 资源与 DEX 结构检查，以及在桌面 Chromium 中用 Node HTTP 服务模拟 Android `LocalAssetServer` 的资源映射、用路由模拟 CORS 代理，实际跑通 APK 内置 Web 包与“检查更新”。这里的“模拟”不等价于真机上的 `LocalAssetServer`/WebSettings/布局、WebView 生命周期、看门狗、外链系统浏览器与 HTTPS 安全上下文；**用户反馈的手机入口空白页是否已彻底修复，需要用户安装 v1.0.4 后实测确认**（原因为 PWA 壳缓存不完整与 Android 请求拦截路径的两条线修复，详见“视觉走查记录”）。常见问题与检查清单见 `android/README.md` 第 6 节。
+**验证边界（必须如实说明）**：已通过 ADB 在华为畅享 70z（Android 10 / API 29）上执行 `adb install` 安装并启动 v1.2.2；v1.2.1 真机已验证首页、我的 Star 入口、阵容工坊拖拽池与横竖屏；触摸滚动/长按拖拽由 CDP touch 在移动仿真验证（非 ADB 真机自动化）。已完成的是：APK 真实构建、v2/v3 签名校验、zipalign、aapt2 badging/xmltree 清单校验、zip 完整性、APK 资源与 DEX 结构检查，以及在桌面 Chromium 中用 Node HTTP 服务模拟 Android `LocalAssetServer` 的资源映射、用路由模拟 CORS 代理，实际跑通 APK 内置 Web 包与“检查更新”。这里的“模拟”不等价于真机上的 `LocalAssetServer`/WebSettings/布局、WebView 生命周期、看门狗、外链系统浏览器与 HTTPS 安全上下文；**用户反馈的手机入口空白页是否已彻底修复，需要用户安装 v1.0.4 后实测确认**（原因为 PWA 壳缓存不完整与 Android 请求拦截路径的两条线修复，详见“视觉走查记录”）。常见问题与检查清单见 `android/README.md` 第 6 节。
 
 **日志**：构建与 APK Web 测试日志写入本地 `tests/output/`（已 gitignore，不随仓库发布，因其含构建机路径与签名命令细节）；**机器可读信息**：[`dist/apk-info.json`](../dist/apk-info.json)（含 SHA-256、证书指纹、版本与 SDK 范围）。
 
 ## 3. 视觉走查记录
 
-红米 K40 视口（393×873 @ 2.75x）的 21 张交付截图位于 [`docs/screenshots/`](screenshots/)（19 张自动生成 + 2 张阵容工坊移动端/桌面）；以下问题在走查中被发现并已修复：
+红米 K40 视口（393×873 @ 2.75x）的 22 张交付截图位于 [`docs/screenshots/`](screenshots/)（19 张自动生成 + 3 张阵容工坊移动端/桌面/横屏；11-me.png 已重生成）；以下问题在走查中被发现并已修复：
 
 | 发现 | 处理 |
 |---|---|
@@ -156,9 +156,9 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 
 | 项 | 实测 / 设计值 |
 |---|---|
-| `public/app.js` | 198.6KB raw / **59.5KB gzip**（v1.2.2） |
-| `public/styles.css` | 147.1KB raw / 22.1KB gzip |
-| `dist/yishi-tft-android-v1.2.2.apk` | 4.67MB（4,909,083 字节）；427 条目、`classes.dex` 27,544 字节（`ZipFile` 双通道资源读取）；在 v1.0.4 的 `LocalAssetServer`+回环服务+看门狗+固定端口 47870 基础上加入阵容工坊（`apk.js` 223,075 字节）；4096 位证书续用 |
+| `public/app.js` | 224.2KB raw（229,560 字节） / **67.7KB gzip（69,337 字节）**（v1.2.2 最终构建） |
+| `public/styles.css` | 170.9KB raw（175,009 字节） / **26.0KB gzip（26,624 字节）** |
+| `dist/yishi-tft-android-v1.2.2.apk` | 4.67MB（4,909,083 字节）；427 条目、`classes.dex` **29,776 字节**、`assets/www/apk.js` **249,319 字节**（ZipFile 双通道资源读取）；在 v1.0.4 的 `LocalAssetServer`+回环服务+看门狗+固定端口 47870 基础上加入阵容工坊（`apk.js` 249,319 字节）；4096 位证书续用 |
 | `/api/catalog` | 188.7KB raw / 28.8KB gzip |
 | 默认 `/api/meta` | 约 309KB raw / 47.7KB gzip |
 | `/api/bootstrap` 合并响应 | 本地约 77KB gzip；一次往返 |
@@ -192,16 +192,16 @@ E2E 随后独立验证了 360×740、412×915、430×932、1366×900 的首页�
 | 阵容工坊端到端 | `node tests/planner.e2e.mjs` | **24/24 通过**：我的/阵容详情入口、棋盘 28 格、搜索上阵、3 星、搜索装备、补羁绊建议、移动、保存/刷新恢复（不重复保存）、分享摘要+站位码、篡改导入报错、有效导入、深链与无效深链、从阵容库载入、纹章计数、手牌匹配确认载入、删除已保存、桌面两栏、无溢出/无控制台错误 |
 | 可访问性（v1.2.2 扩展） | `node tests/audit.mjs` | 15 个状态 0 违规（新增阵容工坊空白、添加英雄抽屉、已载入阵容 3 个状态） |
 | 检查更新真实 GitHub API | 手动点击 + mock 自动化 | UI 流程与 GitHub API 形状（tag_name/assets/browser_download_url）通过 mock 验证；未在真机实测真实 GitHub API 的联网/浏览器跳转（真机网络无法直连 GitHub API（见开屏 CHECK FAILED）；GitHub API 公共 CORS 与 CSP 允许 `api.github.com` 已设置） |
-| APK 真机安装 | 华为畅享 70z · Android 10 / API 29 · ADB | **已执行**：v1.2.2 versionCode 11 安装、启动；首页/我的 Star/工坊/横竖屏由真机核对通过；触摸滚动/长按拖拽由 CDP touch 验证（非 ADB 真机自动化） |
+| APK 真机安装 | 华为畅享 70z · Android 10 / API 29 · ADB | **已执行**：v1.2.2 versionCode 11 安装、启动成功；v1.2.1 真机核对首页/我的 Star/工坊/横竖屏；触摸滚动/长按拖拽由 CDP touch 验证（非 ADB 真机自动化） |
 
 ## 6. 未完成/明确不在范围
 
-- **Android APK 已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装并启动验证**：v1.2.2（versionCode 11）首页正常、我的 Star 入口可见、工坊拖拽池与横竖屏验证通过；触摸滚动/长按拖拽由 CDP touch 验证（非 ADB 真机自动化）。其他机型/首次权限提示仍建议实际走一遍。构建、签名、清单、对齐、内置 Web 数据链路均已验证。
+- **Android APK 已通过 ADB 在华为畅享 70z（Android 10 / API 29）真机安装并启动验证**：v1.2.2（versionCode 11）安装并启动成功；v1.2.1 真机已验证首页正常、我的 Star 入口可见、工坊拖拽池与横竖屏；触摸滚动/长按拖拽由 CDP touch 验证（非 ADB 真机自动化）。其他机型/首次权限提示仍建议实际走一遍。构建、签名、清单、对齐、内置 Web 数据链路均已验证。
 - **v1.0.0 签名私钥泄露已处置**：旧密钥/口令已从最新仓库树、发布 zip 与文档删除并作废；旧 Release/tag 已删除；仓库已用干净历史重建，旧泄露仓库设为私有（匿名不可访问）。GitHub 缓存/归档中可能仍留有已失效旧密钥的信息，因此安全依赖密钥轮换——当前发布包一律由新私钥（证书 `2aa95d86…ad3e9b`）签名；如果曾安装旧 v1.0.0，请卸载后安装 v1.0.4。公开仓库、zip 与 `.secrets` 的边界已由 `.gitignore` 与打包排除列表固定。
 - **v1.0.3 标签/Release 正文已修正**：`v1.0.3` 标签现指向包含修正后的 README/QA 与真实 zip 校验值 `8fc0f81b…` / 30,844,825 的提交，仍为历史版本；v1.0.4 修正了弹层数据提示、恢复 origin 与机器生成元数据；**当前最新为 v1.2.2**（新增阵容工坊 + 独立复核/真机资源读取整改）。v1.0.2 Release/tag 已删除，v1.0.1 仅作历史保留；**v1.1.0 因 zip 元数据不一致、深链刷新、棱彩档位与装备替换缺陷已撤回（Release/tag 删除）**，README/Release 均指向 v1.2.2。
 - **v1.2.2 竞品调研与阵容工坊**：已按用户要求先搜索定位相同的云顶之弈辅助软件，整理 Tactician's Forge、DataTFT、TFTForge.gg、TFT 云顶工具箱、云顶攻略助手、MetaTFT、Blitz/TFTSense、Mobalytics Plus、HexCall、Team Builder: Comps for TFT、HexForge/TFT Premium 等公开资料、用户评价与功能，并写入 [docs/COMPETITIVE-RESEARCH.md](COMPETITIVE-RESEARCH.md)。整合落地：4×7 可交互站位板、升星/3 件装备、实时羁绊（含全部 22 枚纹章 +1）、补羁绊建议、手牌匹配前 3 套（权重公开）、本机保存/草稿、中文 YS1 站位码/分享摘要/深链；入口为「我的 → 阵容工坊」与阵容详情「调整站位」。未纳入对局内 Overlay/自动读屏、海克斯评级（无 augment 数据）、玩家战绩/排行榜（需 Riot 账号）、海报图片导出；未虚构未被验证的数据。自动化：`tests/planner.test.mjs` 11/11、`tests/planner.e2e.mjs` 24/24、APK Web E2E 9/9、axe 15 状态 0 违规。已知边界：未在红米 K40 真机上测试；APK/网页截图走查见 `docs/screenshots/15-planner-mobile.png`、`16-planner-desktop.png`。
 - **v1.2.2 交互重做（用户反馈 + 独立复核整改）**：① 英雄池新增 费用 / 弈子类型 / 种族 / 职业 四列筛选面板（`TFT_RACE_TRAITS` / `TFT_CLASS_TRAITS` 对当前赛季 50 个羁绊分类；按 traitIds 过滤，重置/计数）；② 触摸滚动：英雄/装备格改为 **直接滑动滚动列表**（CDP touch 验证），**长按约 180ms** 后才开始拖拽（拖拽浮层、震动、目标格高亮、拖近列表边沿自动滚动）；③ 英雄/装备池加 **拖动栏**：拖动调整整个池高度（86–560px，按横竖屏持久化），点击收起/展开；④ 棋盘已上阵英雄：**快速点两下移除**（单击 320ms 后编辑）、**拖回英雄池移除**（虚线高亮）、**拖到其他格移动/交换**；⑤ 横屏首屏：在 **800×336 CSS** 视口（模拟 800×360 含状态栏）验证英雄格可见、4 排棋盘全部在首屏；顶栏保留 从阵容库/分享/重新载入/导入/清空/保存 全部入口；标题区改为阵容名、隐藏阵容名输入；⑥ 修正 README/QA“无真机/未安装”矛盾与重生成截图。自动化：单元 22/22、Web E2E 13/13、planner E2E **24/24**（含 CDP touch 滑动/长按拖拽、800×336 首屏检查、双击/拖回移除、种族筛选）、APK Web E2E 9/9、axe 15 状态 0 违规；真机 华为畅享 70z / Android 10 / API 29 ADB 安装 v1.2.2（versionCode 11）成功，横屏首屏英雄格可见、4 排棋盘显示；CDP touch 验证同一 Pointer Events 实现，真机未自动化手势。  
-- **v1.2.2 收尾改进**：移除手势加入 **5 秒撤销条**（恢复原 cell/星级/装备；新移除替换、超时自动清理；清空/导入/载入新阵容/离开工坊自动清空撤销状态）；移动端筛选面板改为底部面板 + 横向滚动大芯片（选项 min-height 44px，900px 以下），桌面保持四列；横屏棋盘宽度 540px、单元格比例 1.4，E2E 断言 `.hex-board` 外框与已上阵头像底边均在 800×336 视口内；清理 README 冒号、QA 旧测试计数统一为 24/24、重新生成 11-me.png（含 Star 卡）；README 开头/index meta 加入搜索关键词，GitHub 仓库描述与 topics 更新。测试：单元 22/22、Web E2E 13/13、planner E2E 24/24、APK Web 9/9、axe 15 状态 0 违规；v1.2.2 APK 签名/构建/资产一致性通过，ADB 真机安装本轮未执行（本环境已清理设备工具）。  
+- **v1.2.2 收尾改进**：移除手势加入 **5 秒撤销条**（恢复原 cell/星级/装备；新移除替换、超时自动清理；清空/导入/载入新阵容/离开工坊自动清空撤销状态）；移动端筛选面板改为底部面板 + 横向滚动大芯片（选项 min-height 44px，900px 以下），桌面保持四列；横屏棋盘宽度 540px、单元格比例 1.4，E2E 断言 `.hex-board` 外框与已上阵头像底边均在 800×336 视口内；清理 README 冒号、QA 旧测试计数统一为 24/24、重新生成 11-me.png（含 Star 卡）；README 开头/index meta 加入搜索关键词，GitHub 仓库描述与 topics 更新。测试：单元 22/22、Web E2E 13/13、planner E2E 24/24、APK Web 9/9、axe 15 状态 0 违规；v1.2.2 APK 签名/构建/资产一致性通过；已通过 ADB 在华为畅享 70z（Android 10 / API 29）安装并启动 versionCode 11 成功。  
 - **v1.2.2 新功能与真机验证**：README/QA 更新。新增「我的」GitHub Star 引导卡、启动开屏更新提示（`updateStartupPrompt` 默认开启；勾选「下次不再提示」写入偏好，可在「我的 → 应用更新」重新开启；启动提示只读 GitHub 公开版本信息，离线时静默跳过；WebDriver 下默认不弹、专用 E2E 强制验证）；阵容工坊改为英雄/装备拖拽池（Pointer Events 拖拽 + 点选后点目标格辅助；搜索、费用筛选、装备拖拽到英雄；旧 data-planner-add 按钮移除），英雄池采用 4 列缩略图分组，支持横屏：站位板右上角切换键、0/10 人口徽标左移、顶部左右图标内收；横屏时压缩顶部/棋盘并显示顶栏导入/清空/保存，英雄池左 + 棋盘右，下滑仍显示羁绊/手牌匹配/我的阵容板。Android `MainActivity` 新增 `YishiNative.setOrientation('landscape'|'portrait')` JS 接口（`OrientationBridge`），Web 使用 `screen.orientation.lock/unlock` 回退；离开工坊自动恢复竖屏。自动化：单元 22/22、Web E2E 13/13、planner E2E 24/24（新增拖拽上阵、横屏布局/下滑、启动开屏提示勾选持久化）、APK Web E2E 9/9、axe 15 状态 0 违规。真机（华为畅享 70z / Android 10 / API 29 / ADB）：安装 v1.2.2 启动首页正常；启动开屏提示正常弹出（当前网络无法访问 GitHub API 时显示 CHECK FAILED、打开 Releases 按钮、安装引导与「下次不再提示」）；「我的」页可见 Star 卡与阵容工坊入口；工坊内点击「横屏」后屏幕实际旋转为 1600×720，英雄池居左、棋盘居右，再点「竖屏」恢复 720×1600。真机未自动化拖拽手势（桌面 Playwright 鼠标拖拽已覆盖；指针事件同样用于触摸）。
 - **2027-01-01 组织层面共同所有权**：仓库与 Releases 已从个人名下迁移到 GitHub Organization **`yishi-live`**（<https://github.com/yishi-live/yishi-tft-live>）。`566636665`（黄智远）与 `gt33a` 均被加入组织并设为 **owner（admin）**；原个人仓库/下载地址 301 重定向到组织仓库。已更新 README/AUTHORS/QA/数据方法文档、检查更新端点和发布元数据脚本中的仓库路径为 `yishi-live/yishi-tft-live`；已重建 Web 客户端 `public/app.js`，APK 仍为 v1.0.4（版本号与资产哈希不变）。已验证 v1.0.4 内置检查更新使用的旧 API 地址经 301 跳转后仍返回 200 且 CORS `*`，下载地址同样重定向。
 - **手机空白页反馈（v1.0.2/v1.0.4 修复）**：根据用户截图与代码审查，已修复两处可疑原因（PWA SW 关键壳缓存不完整 → 原子缓存 + 离线修复页；Android 主加载从请求拦截改为 127.0.0.1 回环 HTTP 服务 + 看门狗原生提示），并在 v1.0.4 改为优先固定端口 47870 以保证本地存储持久。因环境没有真机/模拟器，**无法确认用户那台红米 K40 上空白页是否已彻底消失**；需要用户安装 v1.0.4 后实测反馈。若仍空白，请提供系统 WebView 版本/截图或日志，再继续定位。注意 v1.0.1 的收藏/偏好属于旧存储源，不会迁移到 v1.0.4。
