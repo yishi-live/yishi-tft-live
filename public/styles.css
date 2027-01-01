@@ -8347,6 +8347,12 @@ body.is-planner-dragging { cursor: grabbing; }
   font-size: 9.5px;
 }
 .planner-view.is-landscape .planner-tray-filter-btn span { display: none; }
+.planner-view.is-landscape .planner-tray-filter-btn span { display: inline; }
+.planner-view.is-landscape .planner-tray-filter-btn {
+  gap: 2px;
+  padding: 0 6px;
+  font-size: 9.5px;
+}
 .planner-view.is-landscape .planner-tray-costs,
 .planner-view.is-landscape .planner-tray-hint { display: none; }
 .planner-view.is-landscape .planner-tray-grid { gap: 3px; }

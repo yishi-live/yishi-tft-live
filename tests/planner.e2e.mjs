@@ -136,6 +136,12 @@ async function main() {
   assert.ok(await page.locator('[data-tray-handle]').isVisible(), '英雄/装备池应有可拖动的高度条');
   // 直接滑动 = 滚动列表（不能立刻变成拖拽）
   const beforeScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = 'auto';
+    const el = document.querySelector('.planner-workspace');
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+  });
+  await page.waitForTimeout(200);
   const scrollTileBox = await page.locator('.planner-tray-champ').first().boundingBox();
   await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2);
   await page.mouse.down();
