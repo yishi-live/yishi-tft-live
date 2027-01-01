@@ -108,6 +108,19 @@ try {
   await page.waitForSelector('.hero-panel', { timeout: 25000 }).catch(() => {});
   await page.waitForSelector('.profile-card', { timeout: 25000 });
   await audit('英雄对比', '#/compare', '.compare-table');
+  await audit('阵容工坊（空白）', '#/planner', '.hex-cell');
+  await audit('阵容工坊 · 添加英雄抽屉', null, '.hex-cell', async () => {
+    await page.locator('[data-planner-cell="3"]').click();
+    await page.waitForSelector('.planner-pick-sheet');
+  });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  await audit('阵容工坊 · 已载入阵容', null, '.hex-cell', async () => {
+    await page.locator('[data-planner-from-comp]').click();
+    await page.waitForSelector('.planner-comp-pick');
+    await page.locator('.planner-comp-pick').first().click();
+    await page.waitForSelector('.planner-match-card');
+  });
 
   fs.writeFileSync(path.join(OUT, 'a11y.json'), JSON.stringify({ generatedAt: new Date().toISOString(), base, audits }, null, 2));
   const serious = audits.flatMap((a) => a.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => ({ page: a.name, ...v })));

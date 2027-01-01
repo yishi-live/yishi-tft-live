@@ -1,11 +1,12 @@
-﻿import { state, savePrefs, toggleFavorite, removeCompare, clearAllLocalData, currentFilterLabel } from '../state.js';
+import { state, savePrefs, toggleFavorite, removeCompare, clearAllLocalData, currentFilterLabel } from '../state.js';
+import { savedPlannerBoards } from '../planner-core.js';
 import { icon, iconFilled, brandMark } from '../icons.js';
 import { esc, fmtPct, fmtAvg, fmtClock, vibrate } from '../util.js';
 import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyState, livePill, compCard } from '../components.js';
 import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.js';
 import { fetchNetwork } from '../api.js';
 
-const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.0.4';
+const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.1.0';
 const UPDATE_REPO = 'yishi-live/yishi-tft-live';
 const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
@@ -106,6 +107,17 @@ function compareCardHtml() {
       ${heroes.length < 3 ? `<a class="compare-add" href="#/compare">${icon('plus', 18)}<span>添加英雄</span></a>` : ''}
     </div>
     <a class="btn btn-primary full-btn" href="#/compare">${icon('compare', 17)} ${heroes.length >= 2 ? '查看并排对比' : '继续添加英雄并对比'}</a>
+  </section>`;
+}
+
+function plannerCardHtml() {
+  const savedCount = savedPlannerBoards().length;
+  return `
+  <section class="me-card compare-card planner-me-card">
+    <div class="me-card-head"><div><div class="eyebrow">TEAM PLANNER</div><h2>阵容工坊</h2></div>${icon('layers', 20, 'muted-ico')}</div>
+    <p class="me-card-desc">摆自己的 4×7 站位板、配装备、升星，实时看羁绊与纹章；还能根据手里的英雄匹配最契合的阵容。本机保存、可分享中文站位码。</p>
+    <div class="planner-me-stats"><span><b class="num">${savedCount}</b><small>本机阵容板</small></span><span><b>离线可用</b><small>不登录 · 不上传</small></span></div>
+    <a class="btn btn-primary full-btn" href="#/planner">${icon('layers', 17)} 打开阵容工坊 ${icon('arrowRight', 14)}</a>
   </section>`;
 }
 
@@ -220,6 +232,7 @@ export function renderMe() {
     ${pageHeading({ eyebrow: `PROFILE · SET ${state.catalog.setNumber}`, title: '我的', lead: '收藏、对比与偏好，都只留在这台设备上。' })}
     ${snapshotNotice(state.snapshot)}
     ${profileHtml()}
+    ${plannerCardHtml()}
     ${compareCardHtml()}
     <section class="me-card favorites-card" aria-labelledby="favorites-heading">
       <div class="me-card-head">

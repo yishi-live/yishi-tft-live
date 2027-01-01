@@ -284,7 +284,7 @@ export function currentFilterLabel() {
 }
 
 export function getRouteMeta() {
-  const idToName = { '': 'home', home: 'home', heroes: 'heroes', comps: 'comps', items: 'items', me: 'me', compare: 'compare' };
+  const idToName = { '': 'home', home: 'home', heroes: 'heroes', comps: 'comps', items: 'items', me: 'me', compare: 'compare', planner: 'planner' };
   const parts = state.route.path.split('/').filter(Boolean);
   const first = parts[0] || '';
   let name = idToName[first] || 'home';
@@ -298,6 +298,14 @@ export function getRouteMeta() {
     name = 'comp';
     params = { id: decodeURIComponent(parts[1]) };
     key = `comp:${params.id}`;
+  } else if (first === 'planner' && parts[1] === 'comp' && parts[2]) {
+    name = 'planner';
+    params = { compId: decodeURIComponent(parts[2]) };
+    key = `planner:comp:${params.compId}`;
+  } else if (first === 'planner' && parts[1] === 'code' && parts[2]) {
+    name = 'planner';
+    params = { code: decodeURIComponent(parts.slice(2).join('/')) };
+    key = `planner:code:${params.code.slice(0, 64)}`;
   } else if (!idToName[first]) {
     name = 'home';
     key = 'home';

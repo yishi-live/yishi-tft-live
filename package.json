@@ -1,6 +1,6 @@
 {
   "name": "yishi-tft-live",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "private": true,
   "description": "弈势：为手机而作的云顶之弈实时数据 PWA（红米 K40 优先适配）",
   "type": "module",
@@ -22,8 +22,9 @@
     "build": "node scripts/build-client.mjs",
     "build:icons": "node scripts/make_icons.mjs",
     "build:assets": "node scripts/fetch-assets.mjs && python scripts/optimize_assets.py",
-    "test": "node --test tests/unit.test.mjs",
+    "test": "node --test tests/unit.test.mjs tests/planner.test.mjs",
     "test:e2e": "node tests/e2e.mjs",
+    "test:planner": "node tests/planner.e2e.mjs",
     "test:apk-web": "node tests/apk-web.e2e.mjs",
     "test:audit": "node tests/audit.mjs",
     "screenshots": "node tests/screenshots.mjs"

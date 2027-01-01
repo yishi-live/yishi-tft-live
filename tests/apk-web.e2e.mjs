@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * 在没有真机的情况下验证 APK 内置 Web 包（android/assets/www + apk-data）：
  * - 本地静态服务模拟 Android 的 appassets 资源拦截
@@ -270,6 +270,26 @@ async function main() {
   await sleep(400);
   ok('安装版“我的”：显示应用运行模式，分享抽屉为 APK 专属说明，不出现无效二维码');
   ok(`新增“检查更新”：点击后请求 GitHub Releases，展示新版本 v9.9.9、更新说明与 APK 下载链接（调用 ${githubUpdateCalls} 次）`);
+
+  // 安装版阵容工坊：离线可用、添加英雄、实时羁绊、本机保存
+  await page.evaluate(() => (location.hash = '#/planner'));
+  await page.waitForSelector('.planner-view', { timeout: 15000 });
+  assert.equal(await page.locator('.hex-cell').count(), 28);
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
+  await page.fill('#planner-champ-search', '德莱文');
+  await page.waitForTimeout(200);
+  await page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first().click();
+  await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(250);
+  assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/);
+  assert.ok((await page.locator('.planner-trait-row').count()) >= 1);
+  await page.locator('[data-planner-save]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.planner-saved-card').count(), 1);
+  const apkPlannerStore = await page.evaluate(() => JSON.parse(localStorage.getItem('yishi:v1:planner') || '{}'));
+  assert.equal(apkPlannerStore.boards?.length, 1);
+  ok('安装版阵容工坊：4×7 棋盘、搜索上阵、实时羁绊与本机保存均离线可用');
 
   assert.deepEqual(pageErrors, [], `页面异常：${pageErrors.join(' | ')}`);
   const realErrors = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|simulated offline upstream|503/.test(e));

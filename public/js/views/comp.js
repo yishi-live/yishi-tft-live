@@ -128,6 +128,14 @@ function actionBar(comp) {
   </div>`;
 }
 
+function plannerCta(comp) {
+  return `<section class="planner-cta" aria-label="在阵容工坊中调整这套阵容">
+    <span class="planner-cta-icon">${icon('layers', 22)}</span>
+    <div class="planner-cta-text"><b>把这套阵容带进阵容工坊</b><p>自动放入 ${comp.units.length} 名英雄、核心装备与推荐星级；可自行改站位、换装备，实时看羁绊与手牌匹配。</p></div>
+    <a class="btn btn-primary btn-sm planner-cta-btn" href="#/planner/comp/${encodeURIComponent(comp.id)}">调整站位 ${icon('arrowRight', 14)}</a>
+  </section>`;
+}
+
 export function renderComp(route) {
   const comp = state.snapshot?.comps.find((c) => c.id === route.params.id);
   if (!comp) {
@@ -170,6 +178,7 @@ export function renderComp(route) {
 
       <section class="kpi-grid" aria-label="阵容核心指标">${compKpis(comp)}</section>
       ${summaryCard(comp)}
+      ${plannerCta(comp)}
 
       <section class="panel members-panel" aria-labelledby="members-heading">
         <div class="panel-head">

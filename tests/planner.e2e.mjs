@@ -1,0 +1,407 @@
+#!/usr/bin/env node
+/**
+ * 阵容工坊端到端验证（真实 Edge + 本地服务，393×873 移动视口 + 桌面视口）。
+ * 运行：node tests/planner.e2e.mjs
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = path.join(ROOT, 'tests', 'output');
+fs.mkdirSync(OUT, { recursive: true });
+
+function findEdge() {
+  return [
+    process.env.EDGE_PATH,
+    'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+    'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  ].filter(Boolean).find((p) => fs.existsSync(p));
+}
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0;
+function ok(label) {
+  passed += 1;
+  console.log(`  ✓ ${label}`);
+}
+
+const EDGE = findEdge();
+if (!EDGE) {
+  console.error('未找到 Edge/Chrome，可设置 EDGE_PATH 后重试');
+  process.exit(2);
+}
+const PORT = await freePort();
+const BASE = `http://127.0.0.1:${PORT}`;
+const serverLog = [];
+const server = spawn(process.execPath, [path.join(ROOT, 'server', 'index.mjs')], {
+  cwd: ROOT,
+  env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1' },
+  stdio: ['ignore', 'pipe', 'pipe'],
+  windowsHide: true,
+});
+server.stdout.on('data', (d) => serverLog.push(d.toString()));
+server.stderr.on('data', (d) => serverLog.push(d.toString()));
+
+async function waitServer() {
+  const deadline = Date.now() + 30000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${BASE}/api/status`, { signal: AbortSignal.timeout(1500) });
+      if (res.ok) return;
+    } catch {
+      /* retry */
+    }
+    await sleep(250);
+  }
+  throw new Error('planner e2e 测试服务未能启动');
+}
+
+let browser = null;
+let page = null;
+let failed = false;
+const consoleErrors = [];
+const pageErrors = [];
+
+function attachErrors(ctxPage, tag) {
+  ctxPage.on('console', (msg) => {
+    if (msg.type() === 'error') consoleErrors.push(`[${tag}] ${msg.text().slice(0, 400)}`);
+  });
+  ctxPage.on('pageerror', (err) => pageErrors.push(`[${tag}] ${err.message}`));
+}
+
+async function shot(ctxPage, name, fullPage = true) {
+  await ctxPage.screenshot({ path: path.join(OUT, `${name}.png`), fullPage });
+}
+
+async function cleanShot(ctxPage, name) {
+  await ctxPage.evaluate(() => window.scrollTo(0, 0));
+  await ctxPage.waitForTimeout(2900);
+  await ctxPage.evaluate(() => window.scrollTo(0, 0));
+  await shot(ctxPage, name, true);
+}
+
+async function main() {
+  await waitServer();
+  console.log(`阵容工坊测试服务已启动：${BASE}`);
+  browser = await chromium.launch({ executablePath: EDGE, headless: true, args: ['--no-sandbox'] });
+  const ctx = await browser.newContext({
+    viewport: { width: 393, height: 873 },
+    deviceScaleFactor: 2.75,
+    isMobile: true,
+    hasTouch: true,
+    locale: 'zh-CN',
+    timezoneId: 'Asia/Shanghai',
+    userAgent: 'Mozilla/5.0 (Linux; Android 12; Redmi K40) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36',
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  page = await ctx.newPage();
+  attachErrors(page, 'mobile');
+
+  /* 从「我的」进入 */
+  await page.goto(`${BASE}/#/home`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.hero-panel', { timeout: 30000 });
+  await page.goto(`${BASE}/#/me`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.planner-me-card', { timeout: 20000 });
+  assert.match(await page.locator('.planner-me-card').innerText(), /阵容工坊/);
+  await page.locator('.planner-me-card a.btn-primary').click();
+  await page.waitForSelector('.planner-view', { timeout: 20000 });
+  assert.equal(await page.locator('.hex-cell').count(), 28);
+  assert.match(await page.locator('.planner-board-head h2').innerText(), /阵容站位板/);
+  assert.match(await page.locator('.planner-pop-badge').innerText(), /0\s*\/\s*10/);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(overflow <= 1, `planner 移动端不应横向溢出，实际差 ${overflow}px`);
+  ok('我的 → 阵容工坊入口；4×7 棋盘 28 格；移动端无横向溢出');
+
+  /* 点空位添加英雄 */
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
+  await page.fill('#planner-champ-search', '德莱文');
+  await page.waitForTimeout(200);
+  const firstChamp = page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first();
+  await firstChamp.waitFor({ timeout: 5000 });
+  await firstChamp.click();
+  await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(200);
+  assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /德莱文/);
+  assert.match(await page.locator('.planner-pop-badge').innerText(), /1\s*\/\s*10/);
+  assert.ok((await page.locator('.planner-trait-row').count()) >= 1);
+  ok('点空位打开英雄选择器并搜索上阵；人口与羁绊实时更新');
+
+  /* 升星、装备 */
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('[data-unit-star="3"]').click();
+  await page.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(150);
+  assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /★★★/);
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('.planner-unit-sheet [data-open-item-pick]').first().click();
+  await page.waitForSelector('#planner-item-search', { timeout: 10000 });
+  await page.fill('#planner-item-search', '无尽之刃');
+  await page.waitForTimeout(200);
+  const itemRow = page.locator('#planner-item-list .planner-pick-row:not([disabled])').first();
+  await itemRow.waitFor({ timeout: 5000 });
+  await itemRow.click();
+  // 选完装备后编辑器自动重开，棋盘上应已有装备
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('.planner-unit-sheet [data-sheet-close]').click();
+  await page.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(150);
+  assert.ok((await page.locator('[data-planner-cell="3"] .hex-items .item-icon').count()) >= 1);
+  assert.match(await page.locator('[data-planner-cell="3"]').getAttribute('aria-label'), /装备/);
+  ok('英雄抽屉：3 星切换与搜索装备；棋盘同步星级与装备图标');
+
+  /* 补羁绊建议点选上阵 */
+  const suggest = page.locator('[data-planner-suggest]').first();
+  if (await suggest.count()) {
+    await suggest.click();
+    await page.waitForTimeout(200);
+    assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+    ok('补羁绊建议：点击候选英雄直接上阵');
+  } else {
+    await page.locator('[data-planner-add]').click();
+    await page.waitForSelector('.planner-pick-sheet', { timeout: 10000 });
+    await page.locator('#planner-champ-list .planner-pick-row:not([disabled])').first().click();
+    await page.waitForSelector('.planner-pick-sheet', { state: 'detached', timeout: 10000 });
+    await page.waitForTimeout(200);
+    assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+    ok('添加英雄按钮：再次上阵一位英雄并更新人口');
+  }
+
+  /* 移动站位：交换/空位 */
+  await page.locator('[data-planner-cell="3"]').click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('[data-unit-move]').click();
+  await page.waitForSelector('.planner-move-banner', { timeout: 10000 });
+  const emptyCell = await page.evaluate(() => {
+    const cells = [...document.querySelectorAll('.hex-cell')];
+    const empty = cells.find((c) => !c.classList.contains('is-filled'));
+    return empty ? Number(empty.dataset.plannerCell) : null;
+  });
+  assert.notEqual(emptyCell, null);
+  await page.locator(`[data-planner-cell="${emptyCell}"]`).click();
+  await page.waitForTimeout(200);
+  assert.equal(await page.locator('.planner-move-banner').count(), 0);
+  const movedName = await page.locator(`[data-planner-cell="${emptyCell}"]`).getAttribute('aria-label');
+  assert.match(movedName, /德莱文/);
+  assert.equal(await page.locator('[data-planner-cell="3"]').count(), 1);
+  ok('移动站位：从英雄抽屉进入移动模式并移到空位');
+
+  /* 阵容名 + 保存 + 本机持久化 */
+  await page.fill('#planner-name', 'E2E 德莱文测试板');
+  await page.locator('[data-planner-save]').click();
+  await page.waitForTimeout(350);
+  assert.match(await page.locator('.planner-saved-panel').innerText(), /E2E 德莱文测试板/);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('yishi:v1:planner') || '{}'));
+  assert.equal(stored.boards.length, 1);
+  assert.equal(stored.boards[0].name, 'E2E 德莱文测试板');
+  assert.equal(stored.boards[0].units.length, 2);
+  ok('保存到本机：localStorage 生成已保存阵容与草稿');
+
+  /* 刷新后草稿与已保存阵容保留，继续保存不会误生成副本 */
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.planner-view', { timeout: 20000 });
+  await page.waitForTimeout(300);
+  assert.equal(await page.inputValue('#planner-name'), 'E2E 德莱文测试板');
+  assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+  assert.equal(await page.locator('.planner-saved-card').count(), 1);
+  await page.locator('[data-planner-save]').click();
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('.planner-saved-card').count(), 1);
+  ok('刷新持久化：草稿恢复、已保存阵容保留、再次保存更新同一套');
+
+  /* 分享摘要 / 复制站位码 */
+  await page.evaluate(() => {
+    window.__lastCopied = '';
+    try {
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.__lastCopied = text; } }, configurable: true });
+    } catch {
+      /* noop */
+    }
+  });
+  await page.locator('[data-planner-share]').click();
+  await page.waitForTimeout(600);
+  const clip = await page.evaluate(() => window.__lastCopied || '');
+  assert.match(clip, /站位码：YS1-[0-9a-f]{8}-[A-Za-z0-9_-]+/);
+  assert.match(clip, /弈势 · 阵容工坊｜E2E 德莱文测试板/);
+  assert.match(clip, /德莱文/);
+  const boardCode = clip.match(/站位码：(YS1-[0-9a-f]{8}-[A-Za-z0-9_-]+)/)[1];
+  ok('分享摘要：中文阵容摘要 + YS1 校验站位码已复制');
+
+  /* 导入：篡改码拒绝，有效码恢复 */
+  await page.locator('[data-planner-import]').click();
+  await page.waitForSelector('.planner-import-sheet', { timeout: 10000 });
+  await page.fill('#planner-import-code', boardCode.slice(0, -3) + 'AAA');
+  await page.locator('#planner-import-go').click();
+  await page.waitForSelector('#planner-import-error:not([hidden])', { timeout: 5000 });
+  assert.match(await page.locator('#planner-import-error').innerText(), /站位码|校验/);
+  await page.fill('#planner-import-code', boardCode);
+  await page.locator('#planner-import-go').click();
+  await page.waitForSelector('.planner-import-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(200);
+  assert.equal(await page.inputValue('#planner-name'), 'E2E 德莱文测试板');
+  assert.match(await page.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+  ok('导入站位码：篡改码显示中文错误、有效码恢复阵容');
+
+  /* 深链打开站位码 */
+  const page2 = await ctx.newPage();
+  attachErrors(page2, 'deeplink');
+  await page2.goto(`${BASE}/#/planner/code/${boardCode}`, { waitUntil: 'domcontentloaded' });
+  await page2.waitForSelector('.planner-view', { timeout: 20000 });
+  await page2.waitForTimeout(300);
+  assert.equal(await page2.inputValue('#planner-name'), 'E2E 德莱文测试板');
+  assert.match(await page2.locator('.planner-pop-badge').innerText(), /2\s*\/\s*10/);
+  await page2.close();
+  ok('深链 #/planner/code/<code> 可直接打开分享的阵容');
+
+  /* 无效深链不会崩溃 */
+  await page.goto(`${BASE}/#/planner/code/YS1-00000000-AAAA`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.planner-view', { timeout: 15000 });
+  await page.waitForTimeout(200);
+  assert.match(await page.locator('.notice').first().innerText(), /无法载入分享的站位码/);
+  ok('无效深链：给出明确中文提示并回到空白棋盘');
+
+  /* 从阵容库载入 + 纹章追踪 + 手牌匹配 */
+  await page.locator('[data-planner-from-comp]').click();
+  await page.waitForSelector('.planner-pick-sheet .planner-comp-pick', { timeout: 10000 });
+  const firstCompTitle = (await page.locator('.planner-comp-pick b').first().innerText()).trim();
+  await page.locator('.planner-comp-pick').first().click();
+  await page.waitForTimeout(300);
+  if (await page.locator('.confirm-actions [data-confirm-ok]').count()) {
+    await page.locator('.confirm-actions [data-confirm-ok]').click();
+    await page.waitForTimeout(350);
+  }
+  assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
+  assert.match(await page.locator('.planner-match-card').first().innerText(), new RegExp(firstCompTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.ok((await page.locator('.planner-match-card').count()) >= 1);
+  ok('从阵容库载入：自动排阵/星级/装备；出现手牌匹配结果');
+
+  /* 给一名未带装备的英雄装上纹章：出现纹章计数提示 */
+  const freeUnitCell = await page.evaluate(() => {
+    const cell = [...document.querySelectorAll('.hex-cell.is-filled')].find((c) => !c.querySelector('.hex-items'));
+    return cell ? Number(cell.dataset.plannerCell) : null;
+  });
+  assert.notEqual(freeUnitCell, null, '载入的阵容里应有可添加装备的英雄');
+  await page.locator(`[data-planner-cell="${freeUnitCell}"]`).click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('.planner-unit-sheet [data-open-item-pick]').first().click();
+  await page.waitForSelector('#planner-item-search', { timeout: 10000 });
+  await page.fill('#planner-item-search', '纹章');
+  await page.waitForTimeout(200);
+  await page.locator('#planner-item-list .planner-pick-row:not([disabled])').first().click();
+  await page.waitForSelector('.planner-unit-sheet', { timeout: 10000 });
+  await page.locator('.planner-unit-sheet [data-sheet-close]').click();
+  await page.waitForSelector('.planner-unit-sheet', { state: 'detached', timeout: 10000 });
+  await page.waitForTimeout(200);
+  assert.ok((await page.locator('.planner-emblem-note').count()) >= 1, '装备纹章后应出现纹章计数提示');
+  ok('纹章模拟：给英雄装备纹章后，羁绊追踪显示纹章计数');
+
+  /* 载入匹配阵容需确认，然后可保存新阵容 */
+  await page.locator('.planner-match-card [data-planner-load-match]').first().click();
+  await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  await page.locator('.confirm-actions [data-confirm-ok]').click();
+  await page.waitForTimeout(400);
+  assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
+  ok('手牌匹配：可确认载入候选阵容替换当前棋盘');
+
+  await page.locator('[data-planner-save]').click();
+  await page.waitForTimeout(300);
+  assert.ok((await page.locator('.planner-saved-card').count()) >= 2);
+  await cleanShot(page, 'planner-mobile');
+  ok('保存匹配后的阵容并生成移动端截图');
+
+  /* 删除已保存阵容 */
+  const savedBefore = await page.locator('.planner-saved-card').count();
+  await page.locator('[data-planner-delete-saved]').first().click();
+  await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  await page.locator('.confirm-actions [data-confirm-ok]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.planner-saved-card').count(), savedBefore - 1);
+  ok('删除已保存阵容：需确认并从本机移除');
+
+  /* 从阵容详情页入口 */
+  await page.goto(`${BASE}/#/comps`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.featured-comp', { timeout: 20000 });
+  await page.locator('.featured-comp').click();
+  await page.waitForSelector('.planner-cta', { timeout: 15000 });
+  await page.locator('.planner-cta a').click();
+  await page.waitForSelector('.planner-view', { timeout: 15000 });
+  await page.waitForTimeout(300);
+  assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
+  assert.match(await page.locator('.notice').first().innerText(), /已从/);
+  ok('阵容详情页「调整站位」入口：自动带入阵容到阵容工坊');
+
+  /* 桌面视口：两栏布局，无横向溢出 */
+  const dctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, deviceScaleFactor: 1, locale: 'zh-CN', timezoneId: 'Asia/Shanghai' });
+  const dpage = await dctx.newPage();
+  attachErrors(dpage, 'desktop');
+  await dpage.goto(`${BASE}/#/planner`, { waitUntil: 'domcontentloaded' });
+  await dpage.waitForSelector('.planner-view', { timeout: 20000 });
+  await dpage.waitForTimeout(300);
+  const cols = await dpage.evaluate(() => getComputedStyle(document.querySelector('.planner-layout')).gridTemplateColumns);
+  assert.ok(cols.split(' ').length >= 2, `桌面应为两栏，实际 ${cols}`);
+  const dover = await dpage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  assert.ok(dover <= 1, `桌面不应横向溢出，差 ${dover}px`);
+  await dpage.locator('[data-planner-from-comp]').click();
+  await dpage.waitForSelector('.planner-comp-pick', { timeout: 10000 });
+  await dpage.locator('.planner-comp-pick').first().click();
+  await dpage.waitForTimeout(500);
+  if (await dpage.locator('.confirm-actions [data-confirm-ok]').count()) {
+    await dpage.locator('.confirm-actions [data-confirm-ok]').click();
+    await dpage.waitForTimeout(350);
+  }
+  await cleanShot(dpage, 'planner-desktop');
+  await dctx.close();
+  ok('桌面视口：两栏布局、无横向溢出并生成截图');
+
+  assert.equal(pageErrors.length, 0, `页面异常：${pageErrors.join(' | ')}`);
+  assert.equal(consoleErrors.length, 0, `控制台错误：${consoleErrors.join(' | ')}`);
+  ok('全流程无页面异常、无控制台错误');
+  console.log(`\n阵容工坊验证全部通过：${passed} 项 ✓`);
+}
+
+try {
+  await main();
+} catch (err) {
+  failed = true;
+  console.error('\n阵容工坊测试失败：', err?.stack || err);
+  if (page) {
+    try {
+      await page.screenshot({ path: path.join(OUT, 'PLANNER-FAILURE.png'), fullPage: true });
+    } catch {
+      /* noop */
+    }
+  }
+  if (serverLog.length) console.error('\n--- server log tail ---\n' + serverLog.join('').split('\n').slice(-25).join('\n'));
+  process.exitCode = 1;
+} finally {
+  try {
+    await browser?.close();
+  } catch {
+    /* noop */
+  }
+  try {
+    server.kill();
+  } catch {
+    /* noop */
+  }
+  if (failed) process.exitCode = 1;
+}

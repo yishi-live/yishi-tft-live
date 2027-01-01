@@ -13,7 +13,7 @@ import { createStore } from './store.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC_DIR = path.join(ROOT, 'public');
-const APP_VERSION = '1.0.4';
+const APP_VERSION = '1.1.0';
 const MAX_SSE_CLIENTS = 80;
 
 const MIME = {

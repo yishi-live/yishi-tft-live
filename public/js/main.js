@@ -26,6 +26,7 @@ import * as CompView from './views/comp.js';
 import * as ItemsView from './views/items.js';
 import * as MeView from './views/me.js';
 import * as CompareView from './views/compare.js';
+import * as PlannerView from './views/planner.js';
 
 const VIEWS = {
   home: { render: HomeView.renderHome, mount: HomeView.mountHome },
@@ -36,6 +37,7 @@ const VIEWS = {
   items: { render: ItemsView.renderItems, mount: ItemsView.mountItems },
   me: { render: MeView.renderMe, mount: MeView.mountMe },
   compare: { render: CompareView.renderCompare, mount: CompareView.mountCompare },
+  planner: { render: PlannerView.renderPlanner, mount: PlannerView.mountPlanner },
 };
 
 const FALLBACK_FILTERS = {
@@ -80,6 +82,7 @@ const TITLES = {
   items: '装备与羁绊 · 弈势',
   me: '我的 · 弈势',
   compare: '英雄对比 · 弈势',
+  planner: '阵容工坊 · 弈势',
 };
 
 let currentRouteKey = '';
@@ -115,11 +118,11 @@ function goBack() {
 function updateTabbar(route) {
   const tabbar = $('#tabbar');
   if (!tabbar) return;
-  const detail = ['hero', 'comp', 'compare'].includes(route.name);
+  const detail = ['hero', 'comp', 'compare', 'planner'].includes(route.name);
   tabbar.hidden = detail;
   document.body.classList.toggle('is-detail-route', detail);
   document.body.classList.toggle('is-tab-route', !detail);
-  const activeId = route.name === 'hero' ? 'heroes' : route.name === 'comp' ? 'comps' : route.name === 'compare' ? '' : route.name;
+  const activeId = route.name === 'hero' ? 'heroes' : route.name === 'comp' ? 'comps' : route.name === 'compare' || route.name === 'planner' ? '' : route.name;
   tabbar.querySelectorAll('.tab-item').forEach((el) => {
     const active = el.dataset.tab === activeId;
     el.classList.toggle('is-active', active);
@@ -413,6 +416,7 @@ function renderRoute({ preserveScroll = false, animation = true, scrollTop = fal
   document.title = titleFor(current);
   currentViewName = current.name;
   document.body.classList.toggle('is-home', current.name === 'home');
+  document.body.classList.toggle('is-planner', current.name === 'planner');
   if (!animation) {
     requestAnimationFrame(() => view.classList.remove('no-enter'));
   }
