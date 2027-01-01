@@ -277,6 +277,79 @@ function resetTrayFilters() {
   trayClass = 'all';
 }
 
+function setTrayFilterOpen(open) {
+  if (trayFilterOpen === open) return;
+  trayFilterOpen = open;
+  repaint();
+  requestAnimationFrame(() => {
+    if (open) rootRef?.querySelector('.planner-tray-filter-panel .planner-tray-filter-close')?.focus({ preventScroll: true });
+    else rootRef?.querySelector('.planner-tray-filter-btn')?.focus({ preventScroll: true });
+  });
+}
+
+function syncTrayFilterUi() {
+  const root = rootRef;
+  if (!root) return;
+  root.querySelectorAll('.planner-tray-filter-panel .tray-filter-opt').forEach((btn) => {
+    const kind = btn.dataset.trayFilter;
+    const value = btn.dataset.filterValue || 'all';
+    let active = false;
+    if (kind === 'cost') active = String(trayCost) === value;
+    else if (kind === 'type') active = trayType === value;
+    else if (kind === 'race') active = trayRace === value;
+    else if (kind === 'class') active = trayClass === value;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  root.querySelectorAll('.planner-tray-cost-chip').forEach((btn) => {
+    const active = String(trayCost) === String(btn.dataset.trayCost);
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+  const count = activeTrayFilterCount();
+  const foot = root.querySelector('.tray-filter-foot span');
+  if (foot) foot.textContent = `已选 ${count} 项条件`;
+  const trigger = root.querySelector('.planner-tray-filter-btn');
+  if (trigger) {
+    const label = trigger.querySelector('span');
+    if (label) label.textContent = `筛选${count ? ` ${count}` : ''}`;
+  }
+  const list = root.querySelector('#planner-tray-list');
+  const scrollTop = list ? list.scrollTop : 0;
+  paintTrayList();
+  if (list && root.querySelector('#planner-tray-list')) root.querySelector('#planner-tray-list').scrollTop = scrollTop;
+}
+
+function handlePlannerKeydown(event) {
+  if (!trayFilterOpen) return;
+  const panel = rootRef?.querySelector('.planner-tray-filter-panel');
+  if (!panel) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    setTrayFilterOpen(false);
+    return;
+  }
+  if (event.key !== 'Tab') return;
+  const focusables = [...panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(
+    (el) => !el.disabled && el.getClientRects().length > 0,
+  );
+  if (!focusables.length) {
+    event.preventDefault();
+    panel.focus();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const active = document.activeElement;
+  if (event.shiftKey && (active === first || !panel.contains(active))) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 function trayFilterPanelHtml() {
   const costs = ['all', 1, 2, 3, 4, 5];
   const types = [...new Set([...state.championById.values()].map((ch) => ch.roleLabel).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'zh-CN'));
@@ -291,8 +364,8 @@ function trayFilterPanelHtml() {
         return `<button type="button" class="tray-filter-opt ${active ? 'is-active' : ''}" data-tray-filter="${kind}" data-filter-value="${esc(value)}" aria-pressed="${active}">${esc(label)}</button>`;
       })
       .join('');
-  return `<div class="planner-tray-filter-panel" role="dialog" aria-label="筛选英雄：费用、弈子类型、种族与职业">
-    <div class="tray-filter-head"><b>${icon('sliders', 14)} 筛选英雄</b><button type="button" class="planner-tray-filter-close" data-tray-filter-toggle aria-label="关闭筛选">${icon('close', 14)}</button></div>
+  return `<div class="planner-tray-filter-panel" id="planner-tray-filter-panel" role="dialog" aria-modal="true" aria-labelledby="planner-filter-title" tabindex="-1">
+    <div class="tray-filter-head"><b id="planner-filter-title">${icon('sliders', 14)} 筛选英雄</b><button type="button" class="planner-tray-filter-close" data-tray-filter-toggle aria-label="关闭筛选">${icon('close', 14)}</button></div>
     <div class="tray-filter-columns">
       <section class="tray-filter-column"><h4>费用</h4><div class="tray-filter-opts">${opts('cost', [{ value: 'all', label: '全部' }, ...costs.slice(1).map((c) => ({ value: c, label: `${c} 费` }))], trayCost)}</div></section>
       <section class="tray-filter-column"><h4>弈子类型</h4><div class="tray-filter-opts">${opts('type', [{ value: 'all', label: '全部' }, ...types.map((t) => ({ value: t, label: t }))], trayType)}</div></section>
@@ -317,7 +390,7 @@ function renderPlannerTray(c) {
     </div>
     <div class="planner-tray-toolrow">
       <label class="planner-tray-search" for="planner-tray-search">${icon('search', 15)}<input id="planner-tray-search" type="search" inputmode="search" autocomplete="off" spellcheck="false" placeholder="${isItems ? '搜索装备…' : '搜索英雄…'}" value="${esc(trayQuery)}" aria-label="${isItems ? '搜索装备' : '搜索英雄'}"></label>
-      ${isItems ? '' : `<button type="button" class="planner-tray-filter-btn ${trayFilterOpen ? 'is-active' : ''}" data-tray-filter-toggle aria-expanded="${trayFilterOpen}" aria-label="筛选英雄：费用、弈子类型、种族与职业">${icon('sliders', 14)}<span>筛选${activeFilters ? ` ${activeFilters}` : ''}</span></button>`}
+      ${isItems ? '' : `<button type="button" class="planner-tray-filter-btn ${trayFilterOpen ? 'is-active' : ''}" data-tray-filter-toggle aria-expanded="${trayFilterOpen}" aria-controls="planner-tray-filter-panel" aria-label="筛选英雄：费用、弈子类型、种族与职业">${icon('sliders', 14)}<span>筛选${activeFilters ? ` ${activeFilters}` : ''}</span></button>`}
     </div>
     ${
       isItems
@@ -1469,14 +1542,13 @@ async function handlePageClick(event) {
   }
   const filterToggleEl = event.target.closest('[data-tray-filter-toggle]');
   if (filterToggleEl) {
-    trayFilterOpen = !trayFilterOpen;
-    repaint();
+    setTrayFilterOpen(!trayFilterOpen);
     return;
   }
   const filterResetEl = event.target.closest('[data-tray-filter-reset]');
   if (filterResetEl) {
     resetTrayFilters();
-    repaint();
+    syncTrayFilterUi();
     return;
   }
   const filterOptEl = event.target.closest('[data-tray-filter]');
@@ -1487,7 +1559,7 @@ async function handlePageClick(event) {
     else if (kind === 'type') trayType = trayType === value ? 'all' : value;
     else if (kind === 'race') trayRace = trayRace === value ? 'all' : value;
     else if (kind === 'class') trayClass = trayClass === value ? 'all' : value;
-    repaint();
+    syncTrayFilterUi();
     return;
   }
   const trayTab = event.target.closest('[data-tray-mode]');
@@ -1624,6 +1696,7 @@ function bind(root) {
   const page = root.querySelector('.planner-view');
   if (!page) return;
   page.addEventListener('click', handlePageClick);
+  page.addEventListener('keydown', handlePlannerKeydown);
   page.addEventListener('pointerdown', handleTrayPointerDown);
   page.addEventListener('pointerdown', handleTrayResizeDown);
   page.addEventListener('pointerdown', handleBoardUnitPointerDown);

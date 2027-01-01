@@ -8526,3 +8526,11 @@ body.is-planner-dragging { cursor: grabbing; }
 }
 .planner-view.is-landscape .hex-cell { aspect-ratio: 1.4; }
 .planner-view.is-landscape .planner-board-panel { padding-bottom: 6px; }
+
+/* v1.2.2 可访问性收尾：筛选触发/关闭/底部按钮与撤销按钮也达到 44px 触摸目标 */
+.planner-undo-btn { min-height: 44px; }
+@media (max-width: 900px) {
+  .planner-tray-filter-btn { min-height: 44px; }
+  .planner-tray-filter-close { min-width: 44px; min-height: 44px; }
+  .tray-filter-foot .btn { min-height: 44px; }
+}

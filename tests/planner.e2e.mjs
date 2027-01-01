@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * 阵容工坊端到端验证（真实 Edge + 本地服务，393×873 移动视口 + 桌面视口）。
  * 运行：node tests/planner.e2e.mjs
@@ -184,9 +184,15 @@ async function main() {
   const unfilteredCount = await page.locator('.planner-tray-champ').count();
   await page.locator('.planner-tray-filter-btn').click();
   await page.waitForSelector('.planner-tray-filter-panel', { timeout: 5000 });
+  await page.waitForTimeout(150);
   assert.ok(await page.locator('.planner-filter-backdrop').isVisible(), '移动端筛选应有底部面板遮罩');
+  assert.equal(await page.locator('.planner-tray-filter-panel').getAttribute('aria-modal'), 'true', '筛选面板应为 aria-modal 对话框');
+  assert.ok(await page.evaluate(() => Boolean(document.activeElement?.closest('.planner-tray-filter-panel'))), '打开筛选后焦点应进入对话框');
   const filterOptBox = await page.locator('.planner-tray-filter-panel .tray-filter-opt').first().boundingBox();
   assert.ok(filterOptBox && filterOptBox.height >= 43, `移动端筛选选项应至少 44px 高，实际 ${filterOptBox?.height}`);
+  const filterCloseBox = await page.locator('.planner-tray-filter-close').boundingBox();
+  const filterFootBox = await page.locator('.tray-filter-foot .btn').first().boundingBox();
+  assert.ok(filterCloseBox && filterCloseBox.height >= 43 && filterFootBox && filterFootBox.height >= 43, '关闭与底部按钮也应约 44px 高');
   const filterPanelText = await page.locator('.planner-tray-filter-panel').innerText();
   assert.match(filterPanelText, /费用[\s\S]*弈子类型[\s\S]*种族[\s\S]*职业/);
   await page.locator('[data-tray-filter="race"][data-filter-value]').filter({ hasText: '心之钢' }).click();
@@ -196,9 +202,34 @@ async function main() {
   assert.match(await page.locator('.planner-tray-filter-btn').innerText(), /筛选\s*1/);
   await page.locator('.planner-tray-filter-panel [data-tray-filter-reset]').click();
   await page.waitForTimeout(200);
+  // 远端选项：选中后应保留筛选轨道滚动位置与焦点（局部刷新，不重建面板）
+  const raceRail = page.locator('.planner-tray-filter-panel .tray-filter-column').filter({ hasText: '种族' }).locator('.tray-filter-opts');
+  await raceRail.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+  await page.waitForTimeout(120);
+  const railBefore = await raceRail.evaluate((el) => el.scrollLeft);
+  const lastRaceOption = raceRail.locator('.tray-filter-opt').last();
+  await lastRaceOption.click();
+  await page.waitForTimeout(220);
+  const railAfter = await raceRail.evaluate((el) => el.scrollLeft);
+  assert.ok(railBefore > 20 && railAfter > 20 && Math.abs(railAfter - railBefore) < 5, `选择远端选项后横向滚动位置应保持：${railBefore} -> ${railAfter}`);
+  assert.ok(await lastRaceOption.evaluate((el) => document.activeElement === el), '点选筛选芯片后焦点应留在该芯片');
+  await page.locator('.planner-tray-filter-panel [data-tray-filter-reset]').click();
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.planner-tray-filter-panel').count(), 0, 'Escape 应关闭筛选对话框');
+  assert.ok(await page.evaluate(() => document.activeElement?.classList?.contains('planner-tray-filter-btn')), 'Escape 关闭后焦点应回到筛选按钮');
+  const triggerBox = await page.locator('.planner-tray-filter-btn').boundingBox();
+  assert.ok(triggerBox && triggerBox.height >= 43, `筛选触发按钮也应约 44px 高，实际 ${triggerBox?.height}`);
+  await page.locator('.planner-tray-filter-btn').click();
+  await page.waitForSelector('.planner-tray-filter-panel', { timeout: 5000 });
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await page.evaluate(() => Boolean(document.activeElement?.closest('.planner-tray-filter-panel'))), 'Tab 焦点应留在筛选对话框内');
   await page.locator('.planner-tray-filter-close').click();
   await page.waitForTimeout(200);
-  ok('我的 Star 入口；直接滑动滚动英雄池；长按约 0.2 秒后拖拽上阵；费用/类型/种族/职业筛选（移动端 44px 触摸目标）；人口与羁绊实时更新');
+  assert.equal(await page.locator('.planner-tray-filter-panel').count(), 0, '关闭按钮应关闭筛选对话框');
+  ok('我的 Star 入口；直接滑动滚动英雄池；长按约 0.2 秒后拖拽上阵；费用/类型/种族/职业筛选（44px 触摸目标、焦点循环/Escape、横向滚动位置保持）；人口与羁绊实时更新');
 
   /* 升星、装备 */
   await page.locator('[data-planner-cell="3"]').click();
