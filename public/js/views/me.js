@@ -5,7 +5,7 @@ import { brandBar, pageHeading, snapshotNotice, tierBadge, contextRow, emptyStat
 import { openSheet, closeSheet, showToast, confirmSheet, copyText } from '../ui.js';
 import { fetchNetwork } from '../api.js';
 
-const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.0.3';
+const APP_VERSION = typeof __YISHI_VERSION__ !== 'undefined' ? __YISHI_VERSION__ : '1.0.4';
 const UPDATE_REPO = '566636665/yishi-tft-live';
 const RELEASES_API = `https://api.github.com/repos/${UPDATE_REPO}/releases/latest`;
 const RELEASES_PAGE = `https://github.com/${UPDATE_REPO}/releases`;
@@ -442,6 +442,12 @@ async function openUpdateSheet() {
   const notes = briefReleaseNotes(release.body);
   const date = release.published_at ? new Date(release.published_at).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '';
   const apkSize = apk && Number(apk.size) > 0 ? `${(Number(apk.size) / 1048576).toFixed(2)} MB` : '';
+  const legacyStorage = localMode && isNewerVersion('1.0.3', APP_VERSION);
+  const storageNote = !localMode
+    ? '网页 / PWA 版本由电脑上的弈势服务提供；如需脱离电脑使用，请下载 Android APK。检查更新只会在你点击时访问 GitHub。'
+    : legacyStorage
+      ? `数据影响：你当前是 v${APP_VERSION}，升级到 v1.0.3 及之后会更换本地存储源（从 appassets 或随机端口改为 127.0.0.1:47870），旧收藏、对比与偏好不会迁移。请先记录重要收藏，再安装新版；不要先卸载旧版。`
+      : 'APK 下载会交给系统浏览器打开。从 v1.0.3 起使用固定回环端口 127.0.0.1:47870，后续同签名覆盖升级会保留本机收藏与偏好；若端口 47870 被其他应用占用而回退随机端口，该次会话的本地状态可能无法保留。安装包不需要电脑或隧道。';
 
   body.innerHTML = `
     <div class="update-state ${hasUpdate ? 'is-new' : ''}">
@@ -467,9 +473,7 @@ async function openUpdateSheet() {
       <a class="btn btn-soft full-btn" href="${esc(releaseUrl)}"${externalAttrs}>${icon('external', 15)} 查看 Release 详情</a>
     </div>
     <p class="sheet-note">${icon('info', 13)} ${
-      localMode
-        ? 'APK 下载会交给系统浏览器打开；下载后在文件管理器中点开 APK 安装，覆盖安装会保留收藏与偏好。安装包不需要电脑或隧道。'
-        : '网页 / PWA 版本由电脑上的弈势服务提供；如需脱离电脑使用，请下载 Android APK。检查更新只会在你点击时访问 GitHub。'
+      storageNote
     }</p>`;
 }
 

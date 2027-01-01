@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
     private static final String TAG = "Yishi";
     private static final String LOCAL_HOST = "appassets.androidplatform.net";
     private static final String START_URL = "https://" + LOCAL_HOST + "/index.html";
-    private static final String VERSION = "1.0.3";
+    private static final String VERSION = "1.0.4";
 
     private static final Set<String> ALLOWED_API_HOSTS = new HashSet<>(Arrays.asList(
             "api-hc.metatft.com", "api-hc2.metatft.com", "api.metatft.com"));
@@ -127,12 +127,10 @@ public class MainActivity extends Activity {
             assetServer = null;
         }
         final String launchUrl = pageUrl;
-        // 必须在 WebViewClient 与回环服务就绪后再触发第一次加载
-        if (savedInstanceState != null && webView.restoreState(savedInstanceState) != null) {
-            // 已恢复 WebView 历史
-        } else {
-            webView.loadUrl(launchUrl);
-        }
+        // 不恢复旧 WebView 状态：上次进程可能用了不同端口（例如回退随机端口）或旧 appassets 源，
+        // 恢复出的 URL 不再属于本次 LocalAssetServer；统一加载本次服务的 launchUrl，避免白屏与“重新加载”重试旧地址。
+        // 必须在 WebViewClient 与回环服务就绪后再触发第一次加载。
+        webView.loadUrl(launchUrl);
         armWatchdog(15000);
     }
 

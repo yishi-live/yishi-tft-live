@@ -252,6 +252,9 @@ async function main() {
   assert.match(updateText, /发现新版本/);
   assert.match(updateText, /v9\.9\.9/);
   assert.match(updateText, /下载新版本 v9\.9\.9/);
+  assert.match(updateText, /127\.0\.0\.1:47870/);
+  assert.match(updateText, /若端口 47870 被其他应用占用/);
+  assert.doesNotMatch(updateText, /覆盖安装会保留收藏与偏好/);
   assert.equal(await page.locator('.update-sheet a.btn-primary').getAttribute('href'), 'https://github.com/566636665/yishi-tft-live/releases/download/v9.9.9/yishi-tft-android-v9.9.9.apk');
   assert.equal(githubUpdateCalls, 1);
   await page.keyboard.press('Escape');
