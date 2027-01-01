@@ -6,7 +6,7 @@
 ![弈势首页](docs/screenshots/01-home.png)
 
 **GitHub 共同仓库**：<https://github.com/566636665/yishi-tft-live>  
-共同维护：[566636665（黄智远）](https://github.com/566636665) 与 [gt33a](https://github.com/gt33a)，两人均具有仓库写权限；共同作者与许可声明见 [AUTHORS.md](AUTHORS.md)。
+**共同作者 / 共同维护者**：[566636665（黄智远）](https://github.com/566636665) 与 [gt33a](https://github.com/gt33a)。两位同为项目共同作者与 CODEOWNERS 共同维护者；仓库权限为 566636665（所有者/admin）、gt33a（写权限协作者）。GitHub 个人仓库只能有一个所有者，不能直接设为双 owner（外部协作者也无法通过 API 提升为 admin）；如需组织层面的共同所有权，应迁入双方共同管理的 GitHub Organization。详见 [AUTHORS.md](AUTHORS.md) 与 [.github/CODEOWNERS](.github/CODEOWNERS)。
 
 > **当前 v1.0.4（versionCode 5）**：新增「我的 → 检查更新」（读取 GitHub Releases、比较版本并展示更新说明与 APK 下载链接）；Android 页面改由应用内 **127.0.0.1 回环 HTTP 服务**提供（**优先固定端口 47870**，占用时才回退随机端口；这样收藏/偏好/离线缓存可跨重启保留），启动异常会有原生提示与重试；PWA 修复了关键壳预缓存不完整导致手机进入时只看到无样式空白页的问题。  
 > **v1.0.4 整改**：检查更新弹层不再无条件承诺“覆盖安装会保留收藏”——改为按当前版本与原存储源说明数据影响（v1.0.1/v1.0.2 升级到 v1.0.3+ 会更换 localStorage 源，旧收藏不会迁移；v1.0.4 起正常同签名升级会保留，遇到端口 47870 被占用回退随机端口则不保证）；Android 启动不再恢复可能指向旧端口的 WebView 状态，每次都加载本次 `LocalAssetServer` 的地址；v1.0.3 的 tag 已移到文档修正提交、Release 正文 zip 校验值已修正、v1.0.2 的 Release/tag 已删除；发布元数据改由 `pnpm run release:metadata` 从实际 APK/zip 生成。  
