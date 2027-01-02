@@ -8635,17 +8635,13 @@ body.is-planner-dragging { cursor: grabbing; }
   font-size: 12px;
 }
 
-/* 筛选面板跟随触发按钮（锚定在英雄池按钮下方），不贴屏幕底部 */
+/* 筛选面板跟随触发按钮与可用视口：位置由 JS 测量写入 CSS 变量（无 !important 冲突） */
 .planner-tray-filter-panel {
-  position: absolute !important;
-  top: 112px !important;
-  left: 0 !important;
-  right: auto !important;
-  bottom: auto !important;
-  width: min(680px, calc(100vw - 28px)) !important;
-  max-height: min(65vh, 520px) !important;
-}
-.planner-view.is-landscape .planner-tray-filter-panel {
-  top: 92px !important;
-  max-height: min(46vh, 320px) !important;
+  position: absolute;
+  top: var(--filter-top, 112px);
+  left: var(--filter-left, 0px);
+  right: auto;
+  bottom: auto;
+  width: var(--filter-width, min(680px, calc(100vw - 28px)));
+  max-height: var(--filter-max-height, min(65vh, 520px));
 }

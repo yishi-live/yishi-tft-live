@@ -1,6 +1,6 @@
 {
   "name": "yishi-tft-live",
-  "version": "1.2.6",
+  "version": "1.2.7",
   "private": true,
   "description": "弈势：云顶之弈胜率查询、阵容工坊与 TFT winrate / team planner 开源项目（英雄联盟 LoL / TFT）",
   "keywords": ["云顶之弈","胜率","TFT","winrate","teamfight-tactics","team-builder","TFT winrate predictor","TFT assist","open-source","英雄联盟","League of Legends"],

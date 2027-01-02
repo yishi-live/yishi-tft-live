@@ -295,24 +295,25 @@ function positionTrayFilterPanel() {
   const panel = rootRef?.querySelector('.planner-tray-filter-panel');
   const trigger = rootRef?.querySelector('.planner-tray-filter-btn');
   if (!panel || !trigger) return;
+  const tray = trigger.closest('.planner-tray');
+  if (!tray) return;
+  const trayRect = tray.getBoundingClientRect();
   const rect = trigger.getBoundingClientRect();
   const margin = 8;
   const gap = 6;
   const width = Math.min(680, window.innerWidth - margin * 2);
   const left = Math.min(Math.max(margin, rect.right - width), window.innerWidth - width - margin);
-  let top = rect.bottom + gap;
-  let maxHeight = window.innerHeight - margin - top;
+  let viewportTop = rect.bottom + gap;
+  let maxHeight = window.innerHeight - margin - viewportTop;
   if (maxHeight < 190) {
-    top = margin;
+    viewportTop = margin;
     maxHeight = Math.min(window.innerHeight - margin * 2, Math.round(window.innerHeight * 0.8));
   }
-  panel.style.position = 'fixed';
-  panel.style.left = `${Math.round(left)}px`;
-  panel.style.top = `${Math.round(top)}px`;
-  panel.style.right = 'auto';
-  panel.style.bottom = 'auto';
-  panel.style.width = `${Math.round(width)}px`;
-  panel.style.maxHeight = `${Math.round(Math.max(150, maxHeight))}px`;
+  // 面板在英雄池内绝对定位；用触发按钮/视口的实时测量结果写 CSS 变量，避免与样式表冲突。
+  panel.style.setProperty('--filter-left', `${Math.round(left - trayRect.left)}px`);
+  panel.style.setProperty('--filter-top', `${Math.round(viewportTop - trayRect.top)}px`);
+  panel.style.setProperty('--filter-width', `${Math.round(width)}px`);
+  panel.style.setProperty('--filter-max-height', `${Math.round(Math.max(150, maxHeight))}px`);
 }
 
 function syncTrayFilterUi() {
@@ -1557,7 +1558,10 @@ async function undoLastRemoval() {
       cancelLabel: '暂不恢复',
     });
     if (!ok) return;
-    if (undoRemoval !== entry) return;
+    if (undoRemoval !== entry) {
+      showToast('撤销已过期，未恢复英雄', { tone: 'warn' });
+      return;
+    }
   }
   clearTimeout(entry.timer);
   undoRemoval = null;

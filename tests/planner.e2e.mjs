@@ -136,19 +136,24 @@ async function main() {
   assert.ok(await page.locator('[data-tray-handle]').isVisible(), '英雄/装备池应有可拖动的高度条');
   // 直接滑动 = 滚动列表（不能立刻变成拖拽）
   const beforeScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
-  await page.evaluate(() => {
-    document.documentElement.style.scrollBehavior = 'auto';
-    const el = document.querySelector('.planner-workspace');
-    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
-  });
-  await page.waitForTimeout(200);
-  const scrollTileBox = await page.locator('.planner-tray-champ').first().boundingBox();
-  await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2 - 70, { steps: 8 });
-  await page.mouse.up();
-  await page.waitForTimeout(250);
-  const afterScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  let afterScroll = 0;
+  for (let attempt = 0; attempt < 3 && afterScroll <= beforeScroll + 20; attempt += 1) {
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = 'auto';
+      const el = document.querySelector('.planner-workspace');
+      if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 55);
+    });
+    await page.waitForTimeout(250);
+    const scrollTileBox = await page.locator('.planner-tray-champ').first().boundingBox();
+    const viewH = await page.evaluate(() => window.innerHeight);
+    if (!scrollTileBox || scrollTileBox.y < 0 || scrollTileBox.y + scrollTileBox.height > viewH) continue;
+    await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(scrollTileBox.x + scrollTileBox.width / 2, scrollTileBox.y + scrollTileBox.height / 2 - 70, { steps: 8 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    afterScroll = await page.evaluate(() => document.querySelector('#planner-tray-list').scrollTop);
+  }
   assert.ok(afterScroll > beforeScroll + 20, `直接滑动英雄池应向上滚动列表，scrollTop ${beforeScroll} -> ${afterScroll}`);
   await page.fill('#planner-tray-search', '德莱文');
   await page.waitForTimeout(250);
@@ -421,7 +426,7 @@ async function main() {
   await page.goto(`${BASE}/#/planner/code/YS1-00000000-AAAA`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('.planner-view', { timeout: 15000 });
   await page.waitForTimeout(200);
-  assert.match(await page.locator('.notice').first().innerText(), /无法载入分享的站位码/);
+  assert.match(await page.locator('.notice').filter({ hasText: '无法载入分享的站位码' }).first().innerText(), /无法载入分享的站位码/);
   ok('无效深链：给出明确中文提示并回到空白棋盘');
 
   /* 从阵容库载入 + 纹章追踪 + 手牌匹配 */
@@ -495,7 +500,7 @@ async function main() {
   await page.waitForSelector('.planner-view', { timeout: 15000 });
   await page.waitForTimeout(300);
   assert.ok((await page.locator('.hex-cell.is-filled').count()) >= 5);
-  assert.match(await page.locator('.notice').first().innerText(), /已从/);
+  assert.match(await page.locator('.notice').filter({ hasText: '已从' }).first().innerText(), /已从/);
   const compEntryName = await page.inputValue('#planner-name');
   const compEntryCount = await page.locator('.hex-cell.is-filled').count();
   // 阵容详情入口编辑后刷新：优先恢复草稿；显式“重新载入原阵容”才回到原带入内容
@@ -599,6 +604,8 @@ async function main() {
   const doubleBefore = await page.locator('.hex-cell.is-filled').count();
   assert.ok(doubleBefore > 0, '应已有上阵英雄用于移除手势测试');
   const removedCell = await page.locator('.hex-cell.is-filled').first().getAttribute('data-planner-cell');
+  const removedUnitBefore = await page.evaluate((cell) => JSON.parse(localStorage.getItem('yishi:v1:planner') || '{}').draft?.units?.find((u) => String(u.cell) === String(cell)) || null, removedCell);
+  assert.ok(removedUnitBefore, '移除前应能读取该英雄的星级/装备');
   await page.locator('.hex-cell.is-filled').first().click();
   await page.waitForTimeout(90);
   await page.locator('.hex-cell.is-filled').first().click();
@@ -612,12 +619,35 @@ async function main() {
   await page.waitForTimeout(250);
   const undoRemaining = await page.locator('.planner-undo-progress').evaluate((el) => parseFloat(el.style.animationDuration));
   assert.ok(undoRemaining > 500 && undoRemaining < 4600, `重绘后撤销进度条应按剩余时间继续（实际 ${undoRemaining}ms）`);
-  await page.locator('[data-planner-undo-remove]').click();
+  // 用另一个英雄占住原格：撤销必须先确认，不能静默换位
+  const boardIdsNow = await page.evaluate(() => (JSON.parse(localStorage.getItem('yishi:v1:planner') || '{}').draft?.units || []).map((u) => u.id));
+  await page.evaluate((ids) => {
+    const tile = [...document.querySelectorAll('.planner-tray-champ')].find((el) => !ids.includes(el.dataset.trayHero));
+    tile?.click();
+  }, boardIdsNow);
+  await page.waitForTimeout(250);
+  await page.locator(`[data-planner-cell="${removedCell}"]`).click();
   await page.waitForTimeout(350);
-  assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore, '点击撤销应恢复被移除的英雄');
-  assert.ok(await page.locator(`[data-planner-cell="${removedCell}"].is-filled`).count(), '撤销应恢复到原来的格子（该格未被占用时）');
+  assert.ok(await page.locator(`[data-planner-cell="${removedCell}"].is-filled`).count(), '原格应已被新英雄占用');
+  await page.locator('[data-planner-undo-remove]').click();
+  await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  assert.match(await page.locator('.sheet-body').innerText(), /原位置已被占用|放到最近空位/);
+  await page.locator('.confirm-actions [data-confirm-cancel]').click();
+  await page.waitForTimeout(250);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore, '取消冲突确认应保留当前棋盘');
+  assert.ok(await page.locator('.planner-undo-bar').isVisible(), '取消后 5 秒内仍可再次撤销');
+  await page.locator('[data-planner-undo-remove]').click();
+  await page.waitForSelector('.confirm-actions [data-confirm-ok]', { timeout: 5000 });
+  await page.locator('.confirm-actions [data-confirm-ok]').click();
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('.hex-cell.is-filled').count(), doubleBefore + 1, '确认后应把被移除英雄恢复到最近空位');
+  const restoredUnit = await page.evaluate((id) => (JSON.parse(localStorage.getItem('yishi:v1:planner') || '{}').draft?.units || []).find((u) => u.id === id), removedUnitBefore.id);
+  assert.ok(restoredUnit, '被移除的英雄应已恢复');
+  assert.deepEqual(restoredUnit.items, removedUnitBefore.items, '撤销应保留装备');
+  assert.equal(restoredUnit.star, removedUnitBefore.star, '撤销应保留星级');
+  assert.notEqual(String(restoredUnit.cell), String(removedCell), '原格被占用时应放到最近空位');
   assert.equal(await page.locator('.planner-undo-bar').count(), 0, '撤销后应关闭撤销条');
-  ok('双击已上阵英雄格可直接移除（单击稍候打开编辑），5 秒内可撤销并恢复原格');
+  ok('双击移除后 5 秒可撤销；原格被占用时先确认，取消保留棋盘，确认后保留星级/装备并放入最近空位');
 
   const dragOffBefore = await page.locator('.hex-cell.is-filled').count();
   await page.evaluate(() => {

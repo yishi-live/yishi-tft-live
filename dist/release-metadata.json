@@ -1,21 +1,21 @@
 {
-  "generatedAt": "2027-01-01T16:15:01.479Z",
-  "version": "1.2.6",
-  "versionCode": 15,
-  "tag": "v1.2.6",
+  "generatedAt": "2027-01-02T13:29:48.348Z",
+  "version": "1.2.7",
+  "versionCode": 16,
+  "tag": "v1.2.7",
   "package": "com.yishi.tft",
   "certificateSha256": "2aa95d863c9606b2a0f9d0072b26f4e7372a36bccc7b67322ee1eee7e5ad3e9b",
   "apk": {
-    "file": "yishi-tft-android-v1.2.6.apk",
+    "file": "yishi-tft-android-v1.2.7.apk",
     "sizeBytes": 4913182,
     "sizeMB": 4.69,
-    "sha256": "5065a1c62f3032d4410bccd92736a9c0b2de9bd0277a9d9c0fc7fbd79a1f5d26",
-    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.2.6/yishi-tft-android-v1.2.6.apk"
+    "sha256": "efa27c9e9773e2e720d36bae70469b8ba0f1e18c0c128e7f80b39e18ea67d040",
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.2.7/yishi-tft-android-v1.2.7.apk"
   },
   "zip": {
-    "file": "yishi-tft-live-v1.2.6.zip",
-    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.2.6/yishi-tft-live-v1.2.6.zip",
+    "file": "yishi-tft-live-v1.2.7.zip",
+    "downloadUrl": "https://github.com/yishi-live/yishi-tft-live/releases/download/v1.2.7/yishi-tft-live-v1.2.7.zip",
     "note": "zip 自身的大小与 SHA-256 不写入本文件（避免自引用）；由发布者从实际 zip 产物计算并写入 Release 正文。"
   },
-  "releaseUrl": "https://github.com/yishi-live/yishi-tft-live/releases/tag/v1.2.6"
+  "releaseUrl": "https://github.com/yishi-live/yishi-tft-live/releases/tag/v1.2.7"
 }
